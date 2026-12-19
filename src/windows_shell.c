@@ -1,0 +1,198 @@
+// Native tray and app-window lifecycle. Uses only Windows system libraries.
+#ifndef UNICODE
+#define UNICODE
+#endif
+#define _UNICODE
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <shellapi.h>
+#include <tlhelp32.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <wchar.h>
+
+static HWND tray_window, studio;
+static HICON icon;
+static NOTIFYICONDATAW tray;
+static wchar_t **arguments;
+static int argument_count;
+static DWORD browser_pid, descendants[1024];
+static unsigned descendant_count;
+static UINT taskbar_created;
+static ULONGLONG launching_until;
+static int activate_pending;
+
+static void emit(const char *text) { puts(text); fflush(stdout); }
+static void balloon(const wchar_t *text) {
+    tray.uFlags = NIF_INFO; tray.dwInfoFlags = NIIF_INFO;
+    lstrcpynW(tray.szInfoTitle, L"Controller+", 64);
+    lstrcpynW(tray.szInfo, text, 256); Shell_NotifyIconW(NIM_MODIFY, &tray);
+}
+static void append(wchar_t *out, const wchar_t *value) {
+    // CommandLineToArgvW quoting, including trailing backslashes. No shell.
+    wcscat(out, L" \"");
+    for (const wchar_t *p = value; *p;) {
+        unsigned slashes = 0;
+        while (*p == L'\\') { slashes++; p++; }
+        unsigned count = (*p == L'"' || !*p) ? slashes * 2 : slashes;
+        while (count--) wcscat(out, L"\\");
+        if (*p == L'"') wcscat(out, L"\\");
+        if (*p) { size_t n = wcslen(out); out[n] = *p++; out[n + 1] = 0; }
+    }
+    wcscat(out, L"\"");
+}
+static int ours(DWORD pid) {
+    for (unsigned i = 0; i < descendant_count; i++) if (descendants[i] == pid) return 1;
+    return 0;
+}
+static BOOL CALLBACK find_window(HWND window, LPARAM unused) {
+    (void)unused;
+    DWORD pid; GetWindowThreadProcessId(window, &pid);
+    wchar_t title[512]; GetWindowTextW(window, title, 512);
+    if (ours(pid) && wcsstr(title, L"Controller+")) {
+        studio = window;
+        SendMessageW(window, WM_SETICON, ICON_BIG, (LPARAM)icon);
+        SendMessageW(window, WM_SETICON, ICON_SMALL, (LPARAM)icon);
+        return FALSE;
+    }
+    return TRUE;
+}
+static void locate(void) {
+    studio = NULL;
+    if (!browser_pid) return;
+    // Retain discovered child IDs, since Chromium's launcher may exit first.
+    HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snapshot != INVALID_HANDLE_VALUE) {
+        for (int round = 0; round < 6; round++) {
+            PROCESSENTRY32W entry = {.dwSize = sizeof(entry)};
+            if (Process32FirstW(snapshot, &entry)) do {
+                if (ours(entry.th32ParentProcessID) && !ours(entry.th32ProcessID) && descendant_count < 1024)
+                    descendants[descendant_count++] = entry.th32ProcessID;
+            } while (Process32NextW(snapshot, &entry));
+        }
+        CloseHandle(snapshot);
+    }
+    EnumWindows(find_window, 0);
+}
+static void open_studio(void) {
+    locate();
+    if (studio) { ShowWindow(studio, SW_RESTORE); SetForegroundWindow(studio); emit("activated"); return; }
+    if (GetTickCount64() < launching_until) { activate_pending = 1; return; }
+    for (int i = 5; i < argument_count; i++) {
+        wchar_t command[32768] = L"", app[4096];
+        append(command, arguments[i]);
+        swprintf(app, 4096, L"--app=%ls", arguments[1]); append(command, app);
+        swprintf(app, 4096, L"--user-data-dir=%ls", arguments[2]); append(command, app);
+        append(command, L"--window-size=1280,900"); append(command, L"--no-first-run");
+        append(command, L"--no-default-browser-check"); append(command, L"--disable-background-mode");
+        // CI uses headless Chrome only. Production always uses a visible app window.
+        wchar_t ci[8], headless[8];
+        if (GetEnvironmentVariableW(L"GITHUB_ACTIONS", ci, 8) && !wcscmp(ci,L"true") &&
+            GetEnvironmentVariableW(L"CONTROLLER_PLUS_SHELL_HEADLESS", headless, 8)) {
+            append(command, L"--headless=new"); append(command, L"--no-sandbox");
+            append(command, L"--remote-debugging-port=49809");
+        }
+        STARTUPINFOW start = {.cb = sizeof(start)}; PROCESS_INFORMATION process;
+        if (CreateProcessW(arguments[i], command, NULL, NULL, FALSE, 0, NULL, NULL, &start, &process)) {
+            browser_pid = process.dwProcessId;
+            if (!ours(browser_pid) && descendant_count < 1024) descendants[descendant_count++] = browser_pid;
+            launching_until = GetTickCount64() + 20000;
+            CloseHandle(process.hThread); CloseHandle(process.hProcess); emit("opened"); return;
+        }
+    }
+    wchar_t ci_only[8], fixture_only[32768];
+    if (GetEnvironmentVariableW(L"GITHUB_ACTIONS", ci_only, 8) && !wcscmp(ci_only,L"true") &&
+        GetEnvironmentVariableW(L"CONTROLLER_PLUS_SHELL_BROWSER", fixture_only, 32768)) {
+        emit("browser-failed"); DestroyWindow(tray_window); return;
+    }
+    if ((INT_PTR)ShellExecuteW(NULL, L"open", arguments[1], NULL, NULL, SW_SHOWNORMAL) <= 32)
+        balloon(L"The studio could not open. Install Microsoft Edge or Chrome, then choose Open Controller+ here.");
+    else balloon(L"The studio opened in your browser. Controller+ keeps running here. Choose Quit to stop phone input.");
+    emit("browser-fallback");
+}
+static void copy_report(void) {
+    HANDLE file = CreateFileW(arguments[4], GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    if (file == INVALID_HANDLE_VALUE) return;
+    DWORD size = GetFileSize(file, NULL), got;
+    if (size > 2 * 1024 * 1024) { CloseHandle(file); return; }
+    char *bytes = calloc(size + 1, 1); ReadFile(file, bytes, size, &got, NULL); CloseHandle(file);
+    int length = MultiByteToWideChar(CP_UTF8, 0, bytes, got, NULL, 0);
+    HGLOBAL memory = GlobalAlloc(GMEM_MOVEABLE, (length + 1) * sizeof(wchar_t));
+    if (memory) {
+        wchar_t *value = GlobalLock(memory);
+        MultiByteToWideChar(CP_UTF8, 0, bytes, got, value, length); value[length] = 0; GlobalUnlock(memory);
+        if (OpenClipboard(tray_window)) { EmptyClipboard(); if (SetClipboardData(CF_UNICODETEXT, memory)) memory = NULL; CloseClipboard(); }
+        if (memory) GlobalFree(memory); else balloon(L"Report copied. Paste it into an email to hello@controller.plus.");
+    }
+    free(bytes); emit("copied");
+}
+static void menu(void) {
+    HMENU m = CreatePopupMenu(); POINT point; GetCursorPos(&point);
+    AppendMenuW(m, MF_STRING, 1, L"Open Controller+");
+    AppendMenuW(m, MF_STRING, 2, L"Install Xbox controller driver");
+    AppendMenuW(m, MF_STRING, 3, L"Check controller");
+    AppendMenuW(m, MF_STRING, 4, L"Copy a report");
+    AppendMenuW(m, MF_SEPARATOR, 0, NULL); AppendMenuW(m, MF_STRING, 5, L"Quit Controller+");
+    SetForegroundWindow(tray_window);
+    int chosen = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, point.x, point.y, 0, tray_window, NULL);
+    DestroyMenu(m);
+    if (chosen == 1) open_studio();
+    else if (chosen == 2) emit("install");
+    else if (chosen == 3) emit("check");
+    else if (chosen == 4) emit("report");
+    else if (chosen == 5) { emit("quit"); DestroyWindow(tray_window); }
+}
+static LRESULT CALLBACK procedure(HWND window, UINT message, WPARAM w, LPARAM l) {
+    if (message == taskbar_created) { tray.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP; Shell_NotifyIconW(NIM_ADD, &tray); }
+    if (message == WM_APP + 1) {
+        if (l == WM_LBUTTONDBLCLK) open_studio();
+        if (l == WM_RBUTTONUP || l == WM_CONTEXTMENU) menu();
+    } else if (message == WM_TIMER) {
+        static int seen = 0;
+        locate(); if (studio && !seen) { launching_until = 0; emit("window-ready"); seen = 1; }
+        if (studio && activate_pending) { activate_pending = 0; ShowWindow(studio, SW_RESTORE); SetForegroundWindow(studio); emit("activated"); }
+        if (!studio) seen = 0;
+    } else if (message == WM_DESTROY) { locate(); if (studio) PostMessageW(studio, WM_CLOSE, 0, 0); Shell_NotifyIconW(NIM_DELETE, &tray); PostQuitMessage(0); }
+    return DefWindowProcW(window, message, w, l);
+}
+int wmain(int argc, wchar_t **argv) {
+    if (argc == 3 && !wcscmp(argv[1], L"--allow-foreground"))
+        return AllowSetForegroundWindow(wcstoul(argv[2], NULL, 10)) ? 0 : 1;
+    if (argc < 5) return 2;
+    arguments = argv; argument_count = argc; setvbuf(stdout, NULL, _IONBF, 0);
+    icon = LoadImageW(NULL, argv[3], IMAGE_ICON, 0, 0, LR_LOADFROMFILE | LR_DEFAULTSIZE);
+    WNDCLASSW cls = {.lpfnWndProc = procedure, .hInstance = GetModuleHandleW(NULL), .lpszClassName = L"ControllerPlusTray", .hIcon = icon};
+    RegisterClassW(&cls); taskbar_created = RegisterWindowMessageW(L"TaskbarCreated");
+    tray_window = CreateWindowW(cls.lpszClassName, L"Controller+", WS_OVERLAPPED, 0, 0, 0, 0, NULL, NULL, cls.hInstance, NULL);
+    if (!tray_window) return 3;
+    tray.cbSize = sizeof(tray); tray.hWnd = tray_window; tray.uID = 1;
+    tray.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP; tray.uCallbackMessage = WM_APP + 1; tray.hIcon = icon;
+    lstrcpyW(tray.szTip, L"Controller+ — phone input is running");
+    if (!Shell_NotifyIconW(NIM_ADD, &tray)) return 4;
+    SetTimer(tray_window, 1, 500, NULL); emit("tray-ready"); open_studio();
+    balloon(L"Phone input keeps running when you close the studio. Right-click this icon to open it or quit.");
+    HANDLE input = GetStdHandle(STD_INPUT_HANDLE); char line[8192]; size_t used = 0;
+    for (;;) {
+        MSG message;
+        while (PeekMessageW(&message, NULL, 0, 0, PM_REMOVE)) {
+            if (message.message == WM_QUIT) return 0;
+            TranslateMessage(&message); DispatchMessageW(&message);
+        }
+        DWORD available = 0;
+        if (!PeekNamedPipe(input, NULL, 0, NULL, &available, NULL)) { DestroyWindow(tray_window); continue; }
+        while (available--) {
+            char c; DWORD got; if (!ReadFile(input, &c, 1, &got, NULL) || !got) break;
+            if (c == '\n') {
+                line[used] = 0;
+                if (!strcmp(line, "activate")) open_studio();
+                else if (!strcmp(line, "quit")) { emit("quit"); DestroyWindow(tray_window); }
+                else if (!strcmp(line, "copy")) copy_report();
+                else if (!strcmp(line, "report")) emit("report");
+                else if (!strncmp(line, "message ", 8)) { wchar_t text[2048]; MultiByteToWideChar(CP_UTF8, 0, line + 8, -1, text, 2048); balloon(text); }
+                used = 0;
+            } else if (used < sizeof(line) - 1) line[used++] = c;
+        }
+        Sleep(20);
+    }
+}

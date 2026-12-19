@@ -1,0 +1,198 @@
+name: Real machine
+# Run by hand before a release (gh workflow run real-machine.yml --ref <branch>), not on every push:
+# GitHub's runners are slow enough that the browser suites time out now and then, and every
+# push mailed the owner a failure (12 Nov 2026). The secret scan still runs on every push.
+on: [workflow_dispatch]
+permissions:
+  contents: read
+# Runners never send usage data to controller.plus; the usage proof uses its own local receiver.
+env:
+  CONTROLLER_PLUS_USAGE: '0'
+concurrency:
+  group: real-machine-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compiler
+        run: |
+          python -m pip install --target "$env:RUNNER_TEMP/zig" ziglang==0.14.1
+          "$env:RUNNER_TEMP/zig/ziglang" | Out-File -FilePath $env:GITHUB_PATH -Append
+      - name: Dependencies
+        run: |
+          New-Item -ItemType Directory -Force build/real-machine | Out-Null
+          npm ci
+          exit $LASTEXITCODE
+      - name: Build from source
+        run: |
+          python scripts/build.py --target win-x64 --channel direct --official *> build/real-machine/build.log
+          exit $LASTEXITCODE
+      - name: Attest and archive the complete download
+        run: python scripts/attest-package.py --target win-x64
+      # The runner has no sound device. A virtual cable (one playback and one recording device) lets the
+      # deck's volume, mute and microphone keys show their effect here. Runner only: nothing of it is in
+      # the download, and without it those keys are reported as unverified, not as passing.
+      - name: Sound device for the deck's volume and microphone keys
+        continue-on-error: true
+        uses: LABSN/sound-ci-helpers@d08c889a7bba7d9b1b059f8f76dac4672ea3a9cf
+      # Windows Server leaves its audio services off, and without them no program sees a sound device.
+      - name: Start Windows Audio
+        continue-on-error: true
+        run: |
+          foreach ($name in 'AudioEndpointBuilder', 'Audiosrv') { Set-Service -Name $name -StartupType Automatic; Start-Service -Name $name }
+          Start-Sleep -Seconds 3
+          Get-Service AudioEndpointBuilder, Audiosrv | Format-Table -AutoSize Name, Status, StartType | Out-String | Write-Output
+          Get-PnpDevice -Class AudioEndpoint -ErrorAction SilentlyContinue | Format-Table -AutoSize Status, FriendlyName | Out-String | Write-Output
+      - name: Read real input from the packaged app
+        run: |
+          zig cc -target x86_64-windows-gnu -O2 tests/native/observer.c -luser32 -lxinput1_4 -o build/native-observer.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:CHROME_PATH = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+          node tests/native/real-machine.mjs
+          exit $LASTEXITCODE
+      - name: Window, single instance, tray and clean quit
+        if: always()
+        run: |
+          zig cc -target x86_64-windows-gnu -O2 -municode tests/native/window-fixture.c -luser32 -o build/window-fixture.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tests/native/windows-golden.mjs
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-client-test-binaries
+          path: |
+            dist/win-x64/
+            dist/ControllerPlus-*-win-x64.zip
+            dist/ControllerPlus-*-win-x64.zip.check.json
+            build/package/win-x64/controller-input-helper.exe
+            build/native-observer.exe
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-real-input
+          path: build/real-machine/
+          retention-days: 7
+  client:
+    needs: native
+    if: ${{ always() && needs.native.result != 'cancelled' }}
+    runs-on: windows-11-arm
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-client-test-binaries
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Dependencies
+        run: npm ci --ignore-scripts
+      - name: Attest package on Windows client
+        run: python scripts/attest-package.py --target win-x64
+      - name: Real Windows client driver and input
+        # The whole Everyday deck and its Browser page following Chrome. Lock (last: it locks this
+        # session) is checked only on a real Windows machine, a self-hosted runner: GitHub's hosted
+        # Windows 11 runner shows no lock screen at all, not even for Windows' own
+        # rundll32 user32.dll,LockWorkStation, in every run from 11 to 12 November 2026.
+        env:
+          CONTROLLER_PLUS_DECK_PROOF: full
+          CONTROLLER_PLUS_DECK_LOCK: ${{ runner.environment == 'self-hosted' && '1' || '0' }}
+        run: |
+          $env:CHROME_PATH = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+          node tests/native/real-machine.mjs
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-11-client-input
+          path: build/real-machine/
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-113-download
+          path: dist/
+          retention-days: 7
+  studio:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    env:
+      CHROME_PATH: 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+      CONTROLLER_PLUS_TEST_PORT_BASE: '48900'
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Dependencies
+        run: |
+          New-Item -ItemType Directory -Force build/studio | Out-Null
+          npm ci
+          exit $LASTEXITCODE
+      # Windows Server ships with animations off, which Chrome passes to pages as "reduce motion": the
+      # studio then rightly holds its moving effects still, and the tests that watch them move cannot.
+      # A Windows desktop has animations on; so does this runner from here on.
+      - name: Animations on, as on a Windows desktop
+        run: |
+          Add-Type -Namespace Native -Name Spi -MemberDefinition '[DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint action, uint param, ref bool value, uint flags); [DllImport("user32.dll", EntryPoint = "SystemParametersInfo")] public static extern bool Set(uint action, uint param, System.IntPtr value, uint flags);'
+          $on = $false; [Native.Spi]::SystemParametersInfo(0x1042, 0, [ref]$on, 0) | Out-Null; "Animations before: $on"
+          [Native.Spi]::Set(0x1043, 0, [System.IntPtr]1, 3) | Out-Null
+          $on = $false; [Native.Spi]::SystemParametersInfo(0x1042, 0, [ref]$on, 0) | Out-Null; "Animations now: $on"
+      - name: Full Node suite
+        run: |
+          npm test 2>&1 | Tee-Object -FilePath build/studio/node-tests.log
+          exit $LASTEXITCODE
+      - name: Studio check
+        if: always()
+        run: |
+          node scripts/check-studio.mjs --out build/studio/studio 2>&1 | Tee-Object -FilePath build/studio/check-studio.log
+          exit $LASTEXITCODE
+      - name: First minute check
+        if: always()
+        run: |
+          node scripts/check-first-minute.mjs --out build/studio/first-minute 2>&1 | Tee-Object -FilePath build/studio/check-first-minute.log
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-studio
+          path: |
+            build/studio/*.log
+            build/studio/**/results.json
+            build/studio/**/failure.*
+          retention-days: 7
