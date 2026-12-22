@@ -147,6 +147,13 @@ When a profile is added to this computer's library, `profile_created` says so: i
 
 ## Connection details and Report a problem
 
+Click the ping beside the phone’s name. The panel opens below it. If the phone stays on a server, the panel shows what to check on this computer. **Retry direct connection** keeps the current seat while the phone tries again. Look for a direct route and a fresh ping to confirm the switch.
+
+![Connection panel for a phone using a server with a 137 ms round trip and steps for Windows](images/connection-panel.png)
+
+The ping on a server route measures the phone’s round trip to the relay. A direct route measures the round trip to this computer. Neither includes the time to draw a game frame.
+
+
 The studio shows short codes with the same meanings as the phone apps. **Settings › Connection details** shows this computer's input, gamepads, the Xbox controller driver (installed or not, the last setup and its code, whether Windows sees a Controller+ controller through XInput), the link to controller.plus, each phone's route and the latest steps. **Report a problem** fills in an editable report with those details and no names, pairing data or public addresses; **Email** opens a draft to hello@controller.plus and **Copy report** copies it. The tray's **Copy a report** copies the same report. The driver setup log stays in Controller+'s data folder as `windows-driver\install.log`. Nothing is sent by itself.
 
 ## Downloads and checks
