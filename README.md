@@ -2,11 +2,19 @@
 
 # Controller+ for Windows
 
-Play a Windows game with your phone. Each phone can appear as an Xbox 360 controller or press the game keys you assign to it.
+Give a friend a controller for your next PC game. Scan the code in the Windows app and choose an Xbox 360 gamepad profile, or put keyboard keys on the phone.
 
 **[Download for Windows](https://controller.plus/downloads)** · [Phone controller](https://controller.plus/) · [Build your own](#build-your-own) · [Documentation](docs/README.md)
 
 [Source-available under PolyForm Noncommercial 1.0.0](LICENSE.md). You can build and modify the app for personal, noncommercial use.
+
+## One phone per player
+
+Choose a phone on the left. Pick its profile on the right. For a local multiplayer game that accepts several gamepads, each friend can use a separate phone.
+
+![Four phones in separate seats, with the selected controller and its Gamepad profile](docs/images/studio-players.png)
+
+The QR in this picture opens the [downloads page](https://controller.plus/downloads). Scan the one in your own desktop app to connect.
 
 ## Connect and play
 
@@ -17,6 +25,15 @@ Play a Windows game with your phone. Each phone can appear as an Xbox 360 contro
 | **Skip the driver** | Choose a game keys profile, then map the controls to the keys your game uses. Test a press in the desktop app before switching to your game. |
 
 A phone browser can join without installing the mobile app. For desktop typing, a trackpad or a button deck, use the native phone app and approve the controls on the computer.
+
+## After the game
+
+Use the phone app and approve desktop control on your computer. [See the setup screens](docs/reference.md).
+
+| **A button deck for shortcuts** | **A trackpad for the sofa** |
+| --- | --- |
+| ![Media keys on a phone, including play, volume and mute](docs/images/deck-phone.webp) | ![Phone trackpad with separate click, right click, Escape and Enter keys](docs/images/trackpad-phone.webp) |
+| Group the controls you use together on one page. | Move the pointer, click or press Enter from your seat. |
 
 ## Build your own
 

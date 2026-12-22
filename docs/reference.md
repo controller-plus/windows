@@ -18,6 +18,10 @@
 
 ## Run and pair
 
+![The Gamepad profile selected for one phone, with a free seat underneath](images/studio-pad.png)
+
+Select **Gamepad** for an Xbox controller. Each phone has its own profile. Use the code on your computer to pair.
+
 Open `dist/win-x64/controller-plus.exe`. It opens the studio in its own Edge window, with Chrome and the default browser as fallbacks. Its studio shows a QR. Closing the studio keeps phone input running; right-click the Controller+ tray icon to reopen it or Quit. If prompted, click **Install the Xbox controller driver**, approve the Windows administrator prompt and finish the installer. Setup runs after one administrator confirmation. The running companion checks the driver again. Restart Windows only if setup requests it. The tray menu offers Check controller and Copy a report. Only the local desktop owner can start setup; phones cannot install drivers.
 
 Scan the QR with the phone app, or the phone's camera for browser controls. Each active gamepad phone gets a wired Xbox 360 target. Check the input monitor before opening a game. The bus supports multiple targets, but [XInput supports at most four controller slots](https://learn.microsoft.com/en-us/windows/win32/xinput/getting-started-with-xinput#multiple-controllers). The companion's eight phone slots also support game keys. Disconnecting, removing or neutralizing a phone releases its controls and unplugs its Xbox target.
@@ -37,6 +41,10 @@ It checks the official GUID, IOCTLs, structure sizes/offsets, all 16 buttons, an
 
 ## Profiles: gamepad buttons, keys and the mouse
 
+![The controller editor showing W, A, S and D on the left stick and the pointer on the right](images/studio-keys.png)
+
+The left stick sends W, A, S and D. The right stick moves the pointer. Click a control in the desktop app to change its assignment. The QR codes in these screenshots open the [download page](https://controller.plus/downloads). For pairing, scan your own computer’s code.
+
 Each phone's page shows its controller with a tag on every control. A profile is one table: click a control on the picture and choose **Gamepad button**, **Key**, **Mouse** or **Nothing**; a stick can be a gamepad stick, four keys, the pointer or scrolling. The starters are **Gamepad** (games see an Xbox 360 controller), **Arrows and Space**, **WASD and mouse** and **Retro**. Editing a starter makes your own copy; edits save at once in `profiles-2.json` in the state directory. The 1.12 files `presets.json` and `profiles.json` are read once and never written again.
 
 Game keys work with phone browsers after the owner gives the phone a profile with keys. A phone cannot choose or edit its profile or send arbitrary key names. Mouse targets are ignored unless the phone already has system-control approval over an encrypted local connection from the Controller+ app. Switching or editing a profile releases its held inputs. Mouse approval is cleared on disconnect or reconnect. The key picker uses the helper’s advertised key table. Left and right Windows/Meta, navigation, Caps Lock and numpad keys are available when the helper supports them. Windows keypad equals is unavailable until its native scan-code mapping has been verified.
@@ -46,6 +54,12 @@ Game keys work with phone browsers after the owner gives the phone a profile wit
 A phone's page shows that phone's own settings as picture tiles, as the phone describes them: mode, layout, finish, labels, button sound and haptics, game rumble and game sounds (and, in the apps, the wheel and flight settings). A change shows on the phone at once, and the phone keeps it. The browser controller and the apps from 1.0.0 report their settings; for older apps, the button says to update. **Swap A/B** makes the bottom button B for games, and the phone prints B on it (when its labels follow the game; a player's own label choice wins).
 
 ## Deck mode, trackpad and keyboard
+
+![Button deck editor with a grid of shortcuts and the controls for adding a key](images/studio-deck.png)
+
+| Trackpad | Keyboard |
+| --- | --- |
+| ![Trackpad selected in the phone settings with a pointer speed slider](images/studio-trackpad.png) | ![Keyboard selected in the phone settings with a layout preview](images/studio-keyboard.png) |
 
 On a phone's page, choose what it is: **Controller**, **Trackpad**, **Keyboard** or **Button deck**. A deck is pages of screen keys that the phone draws, like a stream deck. Click a key on the deck's picture, then give it an action from the shelf under it, a label, an icon and a colour. Actions include a hotkey you record, typed text, play/pause and track keys, volume up, down or mute, microphone mute, opening an app, website or file, Steam (the library, Big Picture or one game), or another page. Mute and microphone keys light up while muted, and the phone's screen shows the volume and the app in front. The **Steam** deck has a page of the games installed on this computer. A page can follow an app: it opens while that app is in front, and the phone goes back to its page afterwards. For an app not in the list, **Switch to it** names it for you: click, then switch to the app within three seconds. Decks save in `decks-3.json` in the state directory (made once from `decks-2.json`, which stays unchanged), and edits reach phones at once. **Trackpad** turns the phone into a trackpad with Click, Right, Esc and Enter keys: tap to click, two fingers to scroll, hold to drag. **Keyboard** types live on current phones. Older phones can type a line and press **SEND**. Delete, Tab, Esc and Enter press those keys.
 
