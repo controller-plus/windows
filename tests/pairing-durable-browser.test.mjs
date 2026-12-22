@@ -2,6 +2,7 @@ import './support/reserved-ports.mjs';
 // The phone's page: the renamed headings, and Forget on a synthetic read-only state folder.
 // Headless Chrome against a temporary fixture app; no real phone, pairing or system input.
 import test from 'node:test';
+import {pairingWriteFailure} from './support/pairing-write-failure.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -12,9 +13,10 @@ const out=process.env.PAIRING_DURABLE_QA_DIR||path.join(root,'pairing-durable');
 test('Forget that cannot be saved shows why, and Try again finishes it', {timeout:120000}, async t=>{
   await fs.mkdir(path.join(root,'tmp'),{recursive:true});await fs.mkdir(out,{recursive:true});
   const folder=await fs.mkdtemp(path.join(root,'tmp','pairings-'));
+  const {readOnly,writable}=pairingWriteFailure(t,folder);
   const browser=await studioBrowser(t);
   // Cleanups run last-in first: the app closes and finishes its last write, then the folder goes.
-  browser.__studioCleanups.push(async()=>{await fs.chmod(folder,0o700);await fs.rm(folder,{recursive:true,force:true});});
+  browser.__studioCleanups.push(async()=>{writable();await fs.rm(folder,{recursive:true,force:true});});
   const c=await studioPage(t,browser,1280,900,{pairingDirectory:folder}),page=c.page;
   const shot=async name=>{await page.evaluate(()=>document.fonts.ready);await pause(100);await page.screenshot({path:path.join(out,name+'.png')});};
 
@@ -34,7 +36,7 @@ test('Forget that cannot be saved shows why, and Try again finishes it', {timeou
   p.ws.terminate();
   await page.waitForSelector('[data-phone^="remembered:"]');
   await clickWhenReady(page,'[data-phone^="remembered:"]');
-  await fs.chmod(folder,0o500);
+  readOnly();
   await page.waitForFunction(()=>[...document.querySelectorAll('.stage-head button')].some(b=>b.textContent==='Forget'));
   await page.evaluate(()=>[...document.querySelectorAll('.stage-head button')].find(b=>b.textContent==='Forget').click());
   await page.waitForSelector('#pairings-problem:not([hidden])');
@@ -47,7 +49,7 @@ test('Forget that cannot be saved shows why, and Try again finishes it', {timeou
   const saved=JSON.parse(await fs.readFile(path.join(folder,'pairings.json'),'utf8'));
   assert.equal(saved.phones.length,1,'the file still lists the phone');
 
-  await fs.chmod(folder,0o700);
+  writable();
   await page.click('#pairings-retry');
   await page.waitForSelector('#pairings-problem[hidden]');
   assert.equal(JSON.parse(await fs.readFile(path.join(folder,'pairings.json'),'utf8')).phones.length,0,'forgotten on disk');

@@ -135,6 +135,8 @@ export const OPTION_HELP = {
  'password':'Enter the connection password from the app’s settings. These actions need Pro on that phone.',
  'ask-new':'Ask you before a new phone can control this computer. Phones you have already approved reconnect automatically.',
  'default-profile':'Choose the profile a newly joined phone starts with. Until you choose, new phones start as Gamepad, or as Arrows and Space where this computer cannot create a gamepad.',
+ 'settings-version':'Select the version number to copy it when reporting a problem.',
+ 'copy-email':'Copy the Controller+ support address to paste into your email app.',
  'updates':'Check for a newer version of Controller+ for this computer.',
  'usage-data':'Sends counts to controller.plus under a random install ID. They say which studio features, phone types and deck buttons are used, how many profiles are made and of which kind, which codes appear, how phones connect, and how well the app runs (how long it ran, whether it slowed down and whether it crashed). Never names, pairing data, keys, typed text or addresses, and never what your buttons do. Nothing is sent before you have seen this switch, and turning it off stops sending at once.',
  'connection-details':'See what this computer and each phone are doing, with a short code for each problem and the latest steps. Quote the code when you ask for help.',
@@ -181,7 +183,8 @@ export function optionHelpId(node){
  if(node.dataset.kind)return node.dataset.kind;
  if(node.dataset.give)return 'give-profile';
  if(node.dataset.profile)return 'profiles';
- const ids={'ask-new':'ask-new','default-profile':'default-profile','update-check':'updates','update-install':'install-update','usage-data':'usage-data','details-open':'connection-details','report-open':'report-problem','rotate':'new-code','phone-link':'try-phone','away':'network','backend-help':'status'};
+ if(node.matches('[data-copy-email]'))return 'copy-email';
+ const ids={'settings-version':'settings-version','ask-new':'ask-new','default-profile':'default-profile','update-check':'updates','update-install':'install-update','usage-data':'usage-data','details-open':'connection-details','report-open':'report-problem','rotate':'new-code','phone-link':'try-phone','away':'network','backend-help':'status'};
  if(ids[node.id])return ids[node.id];
  const label=node.getAttribute('aria-label')||node.closest('.inspector-field')?.firstElementChild?.textContent?.trim()||node.textContent?.trim()||'';
  if(OPTION_LABELS[label])return OPTION_LABELS[label];

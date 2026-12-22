@@ -1,9 +1,10 @@
 import "./support/reserved-ports.mjs";
 // Remembering and forgetting a phone succeed only once pairings.json says so. Failures are
-// injected by making a synthetic temporary state folder read-only; no real pairing is used.
+// injected at the temporary write for the test store; no real pairing is used.
 let nextTestPort = 47300;
 const testPort = () => nextTestPort++;
 import test from 'node:test';
+import {pairingWriteFailure} from './support/pairing-write-failure.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -17,11 +18,11 @@ import { Session } from '../runtime/sdk/src/client.mjs';
 const tick = (ms = 40) => new Promise((r) => setTimeout(r, ms));
 async function folder(t) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'cp-pairing-durable-'));
-  const writable = () => fs.chmod(directory, 0o700);
+  const {readOnly, writable} = pairingWriteFailure(t, directory);
   // The app closes (and its last write finishes) before the folder goes.
   const closing = [];
   t.after(async () => { for (const close of closing.reverse()) await close(); await writable(); await fs.rm(directory, { recursive: true, force: true }); });
-  return { directory, readOnly: () => fs.chmod(directory, 0o500), writable, closing };
+  return { directory, readOnly, writable, closing };
 }
 const onDisk = async (directory) => (await openPairings(directory, { retryMs: 0 })).list().map((p) => p.id).sort();
 
@@ -54,6 +55,7 @@ test('remembering and forgetting resolve once written, and report a folder that 
   const reopened = await openPairings(directory, { retryMs: 0 });
   assert.equal(reopened.verify(gone.id, gone.secret), null, 'the old key fails after a restart');
   assert.ok(reopened.verify(kept.id, kept.secret), 'the kept phone still pairs');
+  await reopened.flush(); // Verification updates last use. Finish that write before cleanup.
 });
 
 test('a failed remember is not on disk until a retry succeeds, and the store retries by itself', async (t) => {

@@ -4,6 +4,7 @@
 import {mountLookPreview} from './look-preview.mjs';
 import {structurePreview} from './picture-choices.mjs';
 import {BUTTONS} from '../sdk/src/controls.mjs';
+import {needsInputAccess,noPadLine} from './input-mode.mjs';
 import {supportedKeys,isModifier,MODIFIERS,padReady,typeOf,keyTarget,padTarget,mouseTarget,wheelTarget,targetLabel,stickLabel,padLabel,keyLabel,noGamepadText,canRepeat,repeatDefault} from './preset-model.mjs';
 import {REPEAT_MODES,REPEAT_NAMES} from './key-repeat.mjs';
 import {targetTag,stickTag,keycaps,mouseIcon,padGlyph} from './tags.mjs';
@@ -105,7 +106,7 @@ export function createControlEditor({host,phone,profile,backend,selected=-1,sele
   if(!canPad){
    // The sentence and the way out sit above the editor when this profile already sends gamepad
    // buttons; a profile of keys says it here, where a gamepad button would be chosen.
-   const line=el('div',{className:'row-note pad-unavailable',role:'status'},el('b',{textContent:phone.inputProblem?.code==='gamepad'?'Gamepad buttons cannot be chosen on this computer yet.':noGamepadText(backend.os)}));
+   const line=el('div',{className:'row-note pad-unavailable',role:'status'},el('b',{textContent:phone.inputProblem?.code==='gamepad'?'Gamepad buttons cannot be chosen on this computer yet.':needsInputAccess(backend)?noPadLine(backend):noGamepadText(backend.os)}));
    if(fix&&phone.inputProblem?.code!=='gamepad')for(const f of fix)line.append(button(f.label,f.action,'btn small'));
    wrap.append(line);
   }else wrap.append(note(sticksOnly?'Click the stick this one should move.':'Click the button this one should press.'));

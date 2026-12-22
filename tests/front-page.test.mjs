@@ -56,3 +56,17 @@ test('before the first phone: one problem with this computer, and the one thing 
   assert.equal(computerCheck(linuxNoPad).code, 'no-pad');
   assert.equal(computerCheck({...mac, phase: 'stopped'}).code, 'stopped', 'stopped input comes first');
 });
+
+test('Linux requires input access before offering either kind of profile', () => {
+  const missing = {...linuxNoPad, systemAvailable: false, systemEnabled: false};
+  for (const profile of [gamepad, arrows]) {
+    const mode = inputModeOf(profile, missing);
+    assert.equal(mode.ready, false);
+    assert.match(mode.line, /\/dev\/uinput/);
+    assert.doesNotMatch(mode.line, /keys and the mouse work|games see key presses/i);
+  }
+  assert.equal(computerCheck(missing).code, 'uinput');
+  assert.equal(computerCheck(missing).help, 'mode-linux');
+  assert.match(computerCheck(missing).text, /\/dev\/uinput/);
+  assert.match(inputModeOf(gamepad, {...missing,systemAvailable:true}).line, /keys and the mouse work/i);
+});

@@ -10,14 +10,14 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import {execFileSync} from 'node:child_process';
+import {restoreRelease, updaterVersions} from '../tests/support/released.mjs';
 import {createHash} from 'node:crypto';
 import * as current from '../runtime/update-install.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),target=process.argv[2];
 assert(/^(win-x64|linux-(x64|arm64))$/.test(target));
 const windows=target==='win-x64',platform=windows?'win32':'linux';
 // This repository's released readers, by the version that shipped them.
-const READERS=windows?{'1.9.0':'a1a2cf3','1.11.0':'b484467','1.12.0':'bc09007'}:{'1.9.0':'a0117f9','1.11.0':'96a7f85','1.12.0':'e484ac8'};
+const READERS = Object.fromEntries(updaterVersions.map(version => [version, 'tests/fixtures/released/files.json#' + version]));
 const executable=windows?'controller-plus.exe':'controller-plus';
 const FILES=[executable,'LICENSE.md','NODE-LICENSE.txt','README.txt','THIRD-PARTY-NOTICES.txt','build.json'].sort();
 const folder=path.resolve(process.argv[3]||path.join(root,'dist',target)),unpacked=!!process.argv[3];
@@ -48,10 +48,10 @@ try {
   readers[name]='passed';
  };
  await check('current',current);
- for(const [version,revision] of Object.entries(READERS)){
+ for(const version of updaterVersions){
   const dir=path.join(temp,'reader-'+version);await fs.mkdir(dir);
-  for(const name of ['update-install.mjs','update-network.mjs','update-helpers.mjs','brand.json'])await fs.writeFile(path.join(dir,name),execFileSync('git',['show',revision+':runtime/'+name],{cwd:root}));
-  await check(version+' ('+revision+')',await import(pathToFileURL(path.join(dir,'update-install.mjs'))));
+  await restoreRelease(dir,version,{updaterOnly:true});
+  await check(version,await import(pathToFileURL(path.join(dir,'runtime/update-install.mjs'))));
  }
  console.log(JSON.stringify({status:'passed',checked:unpacked?'unpacked archive':'dist folder',readers,releasedReaders:READERS,sha256:info.sha256,gameLicenseAssetHash,gameLicenseInNotices:true,...(windows?{driverLicenceInNotices:true}:{}),files:FILES}));
 } finally {await fs.rm(temp,{recursive:true,force:true});}

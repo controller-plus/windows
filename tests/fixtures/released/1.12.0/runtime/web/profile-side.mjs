@@ -1,0 +1,29 @@
+import {controlGrant} from './permission.mjs';
+import {confirmDelete} from './confirm.mjs';
+const el=(tag,props={},...children)=>{const n=Object.assign(document.createElement(tag),props);n.append(...children.filter(v=>v!=null));return n;};
+const button=(text,fn,cls='chip-btn')=>el('button',{type:'button',className:cls,textContent:text,onclick:()=>Promise.resolve().then(fn).catch(()=>{})});
+const descriptions={arrows:'Arrow keys, Space, Enter',wasd:'WASD and mouse on the right stick',retro:'Z, X, A, S for emulators','pad-xbox':'Standard button layout','pad-playstation':'Cross, circle, square, triangle','pad-nintendo':'A on the right, B below',browser:'Back, tabs and find',media:'Play, skip and volume',meetings:'Microphone and camera · Zoom',desktop:'Mission Control, screenshot, lock',streaming:'Microphone and volume',steam:'Your Steam library'};
+export function profileSide({p,mode,profile,profiles,phones,action,identity,modeName,tag,selectProfile,offer,currentProfile,os='macOS',askDelete=confirmDelete}){
+ const side=el('aside',{className:'profile-side'});if(!profile)return side;
+ side.append(el('h4',{textContent:mode==='deck'?'DECKS':'PROFILES · '+modeName.toUpperCase()}));
+ const list=el('div',{className:'cartridges'});side.append(list);
+ const other=mode==='deck'?profiles.filter(q=>['streaming','steam'].includes(q.id)&&q.id!==profile.id&&!phones.some(p=>p.profileId===q.id)):[];
+ for(const q of profiles){
+  if(other.includes(q))continue;
+  const loaded=q.id===profile.id,card=el('div',{className:'cartridge'+(loaded?' in':'')}),load=button('',()=>selectProfile(q.id),'cartridge-load');load.dataset.profile=q.id;load.setAttribute('aria-pressed',String(loaded));load.append(el('b',{textContent:q.name}),el('small',{textContent:descriptions[q.id]||(mode==='deck'?q.pages.reduce((n,p)=>n+p.keys.length,0)+' buttons':'Your profile')}));
+  const users=el('span',{className:'player-tags'});for(const u of phones.filter(u=>u.profileId===q.id&&u.connected))users.append(el('span',{className:'player-tag',textContent:tag(u)}));load.append(users);card.append(load);if(loaded)card.append(el('span',{className:'loaded-tag',textContent:'IN '+tag(p)}));
+  if(mode==='deck'&&['browser','media','meetings','desktop'].includes(q.id)){const names={browser:'CHROME / SAFARI',media:'MUSIC',meetings:'ZOOM',desktop:'FINDER'},follow=button(q.autoFollow===false?'FOLLOW APP: OFF':'WITH '+names[q.id],()=>action({action:'studio-follow',...identity,mode,id:q.id,enabled:q.autoFollow===false}),'follow-toggle');follow.setAttribute('aria-label',(q.autoFollow===false?'Follow app for ':'Stop following app for ')+q.name);card.append(follow);}
+  list.append(card);
+ }
+ const send=(name,extra={})=>{const body=q=>({action:name,...identity,mode,id:q.id,...(typeof extra==='function'?extra(q):extra)});return action(currentProfile&&name!=='studio-delete'?()=>body(currentProfile()):body(profile));};
+ const extra=mode==='deck'&&p.pro!==true&&profiles.some(q=>!q.builtin&&q.creator&&[p.pairingId,...(p.proIdentities||[])].includes(q.creator)),copy=button('+ Save this as a new profile',()=>extra?offer('Extra own decks come with Pro in the phone app.'):send('studio-copy',q=>({name:('My '+q.name).slice(0,mode==='deck'?24:40)})),'new-profile');if(extra)copy.append(el('span',{className:'pro-tag',textContent:'PRO'}));side.append(copy);
+ const tools=el('details',{className:'profile-tools'},el('summary',{textContent:'Name, reset and files'})),name=el('input',{value:profile.name,maxLength:mode==='deck'?24:40,ariaLabel:'Profile name'});name.onchange=()=>send('studio-rename',{name:name.value.trim()}).catch(()=>{name.value=profile.name;});tools.append(name,button('Reset to built-in',()=>send('studio-reset')));
+ const file=el('input',{type:'file',accept:'.json,application/json',hidden:true});file.onchange=async()=>{try{const data=JSON.parse(await file.files[0].text()),content=data.profile||(mode==='deck'&&data.deck)||data;if(data.mode&&data.mode!==mode)throw Error('Choose a file for this mode.');await send('studio-import',{name:content.name,...(mode==='keys'?{preset:content}:mode==='deck'?{deck:content}:{config:content.config})});}catch(e){document.getElementById('error').textContent=e.message;}};
+ tools.append(button('Save profile to file',()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,mode,profile},null,2)],{type:'application/json'})),a=el('a',{href:url,download:(profile.name.replace(/[^\p{L}\p{N} -]/gu,'').trim()||'Controller profile')+'.json'});a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}),button('Load profile from file',()=>file.click()),file);
+ if(!profile.builtin)tools.append(button('Delete profile',async()=>{if(await askDelete('Delete '+profile.name+'?'))await send('studio-delete');}));side.append(tools);
+ if(other.length){const menu=el('details',{className:'profile-tools'},el('summary',{textContent:'Other decks'}));for(const q of other)menu.append(button(q.name,()=>selectProfile(q.id)));side.append(menu);}
+ const note=el('p',{className:'control-grant'});
+ const direct=['trackpad','keyboard','deck'].includes(mode);
+ const give=el('div',{className:'give-profile'},el('b',{textContent:'Give “'+profile.name+'” to'})),options=el('div',{className:'give-targets'});
+ for(const [target,name]of [...phones.filter(q=>q.connected&&q.id!==p.id&&q.approved!==false).map(q=>[q.id,q.name]),['all','All phones'],...(!direct?[['later','Phones that join later']]:[])]){const b=button(name,()=>send('studio-give',{to:target}));b.dataset.give=target;if(direct){b.onmouseenter=b.onfocus=()=>note.textContent=controlGrant(target==='all'?phones.filter(q=>q.connected&&q.approved!==false).map(q=>q.name).join(', '):name,os);}options.append(b);}give.append(options);if(direct){give.append(note);note.textContent=controlGrant(phones.filter(q=>q.connected&&q.approved!==false).map(q=>q.name).join(', ')||p.name,os);}side.append(give);return side;
+}

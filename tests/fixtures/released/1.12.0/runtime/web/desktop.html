@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Controller+ · This computer</title>
+<link rel="icon" href="/sdk/assets/mark.svg">
+<link rel="stylesheet" href="/web/desktop.css">
+<link rel="stylesheet" href="/web/studio.css">
+<script type="module" src="/web/native.mjs"></script>
+<script type="module" src="/web/help.mjs"></script>
+<script type="module" src="/web/desktop.mjs"></script>
+</head>
+<body class="studio-body first-open">
+<main class="studio">
+ <aside class="rail">
+  <div class="rail-brand"><span class="brand">Controller<span>+</span></span></div>
+  <div class="status-card" aria-live="polite"><div class="status-line"><i id="lamp"></i><strong id="backend-name">Checking…</strong><button id="backend-help" class="help" data-help="Each phone has one mode and a saved profile. Choose a phone below to change its controls.">?</button></div><p id="backend-status">Starting up…</p><button id="install-driver" class="btn light small" hidden>Install driver</button></div>
+  <div class="pairing-panel"><h1 class="welcome-headline">Your phone is the controller.</h1><section class="add" aria-labelledby="add-title"><div class="add-copy"><h2 id="add-title">Add a phone</h2><p>Scan with your phone’s camera.</p></div><div class="qr-wrap"><img id="qr" alt="Scan this QR code to connect your phone"><div id="room-code" class="code lcd">PAIRING</div></div><div class="add-tools"><button id="rotate" class="btn light small">New code</button><a id="phone-link" class="btn light small" href="#" target="_blank">Try without a phone</a><span id="away-wrap" hidden><button id="away" class="btn light small">Phone on another network?</button></span></div></section><div class="welcome-steps"><span><b>1</b> Scan</span><span><b>2</b> Press a button</span><span><b>3</b> Play</span></div></div>
+  <section class="phones-card" aria-labelledby="phones-title"><div class="rail-head"><h2 id="phones-title">Phones</h2><span id="seat-count" class="chip">0 / 8</span></div><div id="players" class="phone-cards"></div></section>
+  <div id="storage-warning" role="status"></div>
+  <button id="settings-open" class="settings-key"><span aria-hidden="true">⚙</span> Settings</button>
+ </aside>
+ <section class="stage" id="stage">
+  <div id="stage-empty" class="stage-empty"><div class="empty-controller" aria-hidden="true"></div></div>
+  <div id="stage-phone" hidden></div>
+  <section id="play-now" class="play-now" aria-label="Bumper Circuit" hidden></section>
+  <section class="input-test" id="input-test" hidden><div class="block-head"><h2>Test the controls</h2><span id="test-hint">Press a control on your phone</span><select id="test-player" aria-label="Controller to test" hidden></select></div><div class="readout lcd"><div class="sticks"><div><span id="left-dot"></span><small>LEFT</small></div><div><span id="right-dot"></span><small>RIGHT</small></div></div><div id="buttons" class="buttons"></div><canvas id="surface-test" width="190" height="50" hidden></canvas></div></section>
+ </section>
+ <footer class="studio-foot"><span id="error" role="status"></span></footer>
+</main>
+<dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title"><div class="editor-heading"><h2 id="settings-title">Settings</h2><button id="settings-close" class="btn light small">Done</button></div><div class="settings-lcd lcd"><div class="ask-row"><label for="ask-new">Ask before new phones join</label><button id="ask-new" class="switch on" role="switch" aria-checked="true" aria-label="Ask before new phones join"></button></div><p>Phones you’ve already let in come straight back.</p></div><div class="settings-default"><h3>New phones start as</h3><label>Mode<select id="default-mode" aria-label="New phone mode"></select></label><label>Profile<select id="default-profile" aria-label="New phone profile"></select></label></div><div class="app-info"><h3 id="app-version">Controller+</h3><button id="update-check" class="btn light small" hidden>Check for updates</button><p id="update-channel" class="hint"></p></div><section id="update-notice" class="update-notice" aria-live="polite" hidden><h2 id="update-title"></h2><p id="update-message"></p><progress id="update-progress" aria-label="Update download progress" max="1" value="0" hidden></progress><div class="update-actions"><button id="update-install" class="btn small">Update and restart</button><a id="update-notes" href="https://controller.plus/downloads" rel="noreferrer">Release notes</a><a id="update-fallback" href="https://controller.plus/downloads" rel="noreferrer" hidden>Download</a></div></section><span id="reach" class="hint"></span></dialog>
+<dialog id="shared-dialog" aria-labelledby="shared-title"><h2 id="shared-title">Edit this shared profile?</h2><p id="shared-message" class="lcd"></p><div class="row-buttons"><button id="shared-cancel" class="btn light">Cancel</button><button id="shared-continue" class="btn">Edit for everyone</button></div></dialog>
+<dialog id="join-dialog" class="join-dialog" role="dialog" aria-modal="true" aria-labelledby="join-title" aria-describedby="join-instruction join-code join-count">
+  <div class="join-top"><span><i aria-hidden="true"></i>PHONE CONNECTION</span><span id="join-count" aria-live="polite"></span></div>
+  <div id="join-picture" class="join-picture" aria-hidden="true"></div>
+  <h2 id="join-title" tabindex="-1" autofocus></h2>
+  <div class="join-lcd lcd"><p id="join-instruction">Check the code on its screen</p><div id="join-code"></div></div>
+  <div class="join-actions"><button id="join-let-in" class="btn" type="button">Let in</button><button id="join-remove" class="btn light" type="button">Remove</button></div>
+  <div class="join-bottom"><button id="join-later" type="button">Later</button><span id="join-help-slot"></span></div>
+  <p id="join-error" role="alert"></p>
+</dialog>
+<dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+  <h2 id="confirm-title">Delete this?</h2><p id="confirm-message"></p>
+  <div class="row-buttons"><button id="confirm-cancel" class="btn light" type="button">Cancel</button><button id="confirm-delete" class="btn" type="button">Delete</button></div>
+</dialog>
+</body>
+</html>

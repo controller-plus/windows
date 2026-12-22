@@ -17,12 +17,16 @@ const PAD_LATER = {
   Linux: 'This computer has not let Controller+ create a gamepad.',
 };
 
+export const needsInputAccess = backend => backend.os === 'Linux' && backend.systemAvailable === false;
+const inputSetup = 'Allow access to /dev/uinput to use a gamepad, keys or the mouse.';
+
 /** Why gamepad buttons do nothing on this computer, in one sentence. */
-export const noPadLine = (backend = {}) => NO_PAD[backend.os] || NO_PAD.Linux;
+export const noPadLine = (backend = {}) => needsInputAccess(backend) ? inputSetup : NO_PAD[backend.os] || NO_PAD.Linux;
 
 /** Which of the two a profile is, and one sentence on what games see. */
 export function inputModeOf(profile, backend = {}) {
   const pad = usesPad(profile), keys = usesSystem(profile), ready = padReady(backend) || backend.phase === 'starting';
+  if (!ready && needsInputAccess(backend)) return {kind: pad ? 'pad' : 'keys', ready, line: inputSetup};
   if (!pad) return {kind: 'keys', ready, line: 'Games see key presses and the mouse, no controller.' + (ready ? '' : ' ' + (PAD_LATER[backend.os] || PAD_LATER.Linux))};
   if (!ready) return {kind: 'pad', ready, line: noPadLine(backend)};
   const name = TYPE_NAMES[typeOf(profile)] || 'Xbox';
@@ -40,6 +44,7 @@ export function computerCheck(backend = {}) {
   if (['stopped', 'unavailable'].includes(backend.phase))
     return {code: 'stopped', text: 'Controller+ cannot send input to this computer right now. Quit Controller+ and open it again.'};
   if (backend.phase !== 'ready' || padReady(backend)) return null;
+  if (needsInputAccess(backend)) return {code: 'uinput', text: inputSetup, help: 'mode-linux'};
   // Where no gamepad can be made, new phones start with keys: those need permission first.
   if (backend.os === 'macOS' && !backend.systemEnabled)
     return {code: 'access', text: 'Allow Controller+ in Accessibility so your phone can press keys on this Mac.', label: 'Allow access', help: 'mode-access'};

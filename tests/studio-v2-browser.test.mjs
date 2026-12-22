@@ -69,7 +69,16 @@ test('studio: live controllers, cartridges, direct editing, Look and responsive 
   for(const type of ['playstation','nintendo','xbox']){await clickWhenReady(page,'.type-tile[data-type="'+type+'"]');await page.waitForFunction(t=>document.querySelector('.type-tile[data-type="'+t+'"]')?.getAttribute('aria-checked')==='true',{},type);await shot('mac-type-'+type);}
   await clickWhenReady(page,'[data-control="b0"]');await shot('mac-pad-remap');await clickWhenReady(page,'.pad-picker .pad-target[data-pad="3"]');await pause(100);
   await mode('keys','arrows');await clickWhenReady(page,'[data-control="b0"]');await clickWhenReady(page,'.kind-tile[data-kind=key]');await page.waitForSelector('.key-target.listening');await shot('mac-change-key');await page.keyboard.press('Backspace');await pause(150);assert.match(await page.$eval('.inspect-title',e=>e.innerText),/Bksp|Backspace/);
-  p.input([0]);await pause(80);assert(await page.$eval('[data-control="b0"]',e=>e.classList.contains('live')));await shot('mac-live-key');p.input([]);
+  p.input([0]);
+  const held=await page.waitForSelector('[data-control="b0"].live', {timeout:3000});
+  // Resize the preview without changing phones or sending a second press.
+  const art=await page.$('.controller-art');
+  const originalWidth=await art.evaluate(e=>{const before=e.style.width;e.style.width=(e.clientWidth-16)+'px';return before;});
+  await page.waitForFunction(old=>!old.isConnected&&document.querySelector('[data-control="b0"].live'),{timeout:3000},held);
+  await art.evaluate((e,before)=>{e.style.width=before;},originalWidth);
+  await shot('mac-live-key');
+  p.input([]);
+  await page.waitForSelector('[data-control="b0"]:not(.live)', {timeout:3000});
   await shot('mac-profile-tools');
   await clickWhenReady(page,'[data-give="'+q.id+'"]');await pause(120);await shot('mac-give-profile');
   const shared=await page.$eval('.cartridge.in b',e=>e.textContent);assert(shared.startsWith('My'));

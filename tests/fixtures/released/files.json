@@ -1,0 +1,666 @@
+{
+  "1.9.0": {
+    "runtime/brand.json": {
+      "source": "1.9.0",
+      "sha256": "8f67b68879dae634b1d943c9129202572ee022aa77aeda629d4da94a4ff987ca"
+    },
+    "runtime/update-helpers.mjs": {
+      "source": "1.9.0",
+      "sha256": "151f813692afc5b8ceafbc97f30bbb4c9178777f8a5425b1d288341e28431e58"
+    },
+    "runtime/update-install.mjs": {
+      "source": "1.9.0",
+      "sha256": "f3b5085588a4fa8609674fad02afbca12a27a78eb2c5ffff9ad8b27487900263"
+    },
+    "runtime/update-network.mjs": {
+      "source": "1.9.0",
+      "sha256": "5fa14bd2163fee1ac964e116c3b647515d11309d57047adc34f774e308bd6d86"
+    }
+  },
+  "1.11.0": {
+    "runtime/apps.mjs": {
+      "source": "1.11.0",
+      "sha256": "18595cb52a97b01389063a788d60b32e11ce29cb96865df1f005416c754221ae"
+    },
+    "runtime/brand.json": {
+      "source": "1.9.0",
+      "sha256": "8f67b68879dae634b1d943c9129202572ee022aa77aeda629d4da94a4ff987ca"
+    },
+    "runtime/bridge.mjs": {
+      "source": "1.11.0",
+      "sha256": "1a615a13d6dce6122a6f189a2cb45702ef956cdd5dffaa9343ba0d166438d78a"
+    },
+    "runtime/deck-actions.mjs": {
+      "source": "1.11.0",
+      "sha256": "e22de3fa4b603ead0cc673f04b6446045df6eab2637ead89e977f74f804fca8b"
+    },
+    "runtime/deck-api.mjs": {
+      "source": "1.11.0",
+      "sha256": "f25df6a73390d979c8f814559465b1f45ce8e2b2d8c56a2db65d73bb9cd87422"
+    },
+    "runtime/deck-live.mjs": {
+      "source": "1.11.0",
+      "sha256": "9ca6115714990031523aa7f084df98171df5a08152f8a43af18e6eeaaaa5feb2"
+    },
+    "runtime/deck-presets.mjs": {
+      "source": "1.11.0",
+      "sha256": "56dd97fef58c5e02ed95984a7910a46d7de7ccf862cce5551b3fdf7e11161fdb"
+    },
+    "runtime/deck-secrets.mjs": {
+      "source": "1.11.0",
+      "sha256": "5d6a14df2ded7b5ed2d57966d005b21bdd8b399852f2e3b06d35543fcb37b3e3"
+    },
+    "runtime/deck-services.mjs": {
+      "source": "1.11.0",
+      "sha256": "750cb26bc04c388b9a11e77167ff5056a16257442ef39b6f6421e383533230b8"
+    },
+    "runtime/deck-settings.mjs": {
+      "source": "1.11.0",
+      "sha256": "e29f6478b5f8b8b7e1ba0b4fdb14b2eda06e1defea609baa9a61630d52e6578a"
+    },
+    "runtime/deck-socket.mjs": {
+      "source": "1.11.0",
+      "sha256": "45c90078cfe1658ca4b72a0400ce1d9a0d7c82bb0de725e0479e4d195f2ac6ef"
+    },
+    "runtime/deck-sounds.mjs": {
+      "source": "1.11.0",
+      "sha256": "d819a18e9161447022f7cdacfadd3a4dc31d6e1f8b19516168f0ef794a080a1b"
+    },
+    "runtime/decks.mjs": {
+      "source": "1.11.0",
+      "sha256": "4c2b2ac97cef41a9dd71a3679a7058311254e7290d44fcaea39e1efdb4e25747"
+    },
+    "runtime/identity.mjs": {
+      "source": "1.11.0",
+      "sha256": "00a9f8d7801dea92ffdab865f549e75cff8931c5b89730f12ef88922786197ad"
+    },
+    "runtime/lights.mjs": {
+      "source": "1.11.0",
+      "sha256": "66c02a8c29a49f26d7c0ed8a3bd437b0d5820a2d8bf186c67bf3f752757d47a9"
+    },
+    "runtime/limits.mjs": {
+      "source": "1.11.0",
+      "sha256": "8896ca2e4cf59fe3c9e076fd6a84c388da87506b6e0334951f9814f26e1b99f9"
+    },
+    "runtime/local-address.mjs": {
+      "source": "1.11.0",
+      "sha256": "9291b43f8f2c5b421fe3f05949457a6174fdf0311a4cfaead2b57f550f40dfe7"
+    },
+    "runtime/obs.mjs": {
+      "source": "1.11.0",
+      "sha256": "0f00b567f667da4ae37e6e3c858eb60ada21eb2dedc26c6dd3273c9df7f58405"
+    },
+    "runtime/pairings.mjs": {
+      "source": "1.11.0",
+      "sha256": "2d93db06bc935a0a8d63ef4a21be2c7dd12c595dcb3d4cb12cb2eec0621a05e9"
+    },
+    "runtime/phone-settings.mjs": {
+      "source": "1.11.0",
+      "sha256": "1bc5620cd999f98148f3e0bafd37d3d4c55ad5192edd89b00283700dbf25e586"
+    },
+    "runtime/pointer-feel.mjs": {
+      "source": "1.11.0",
+      "sha256": "2f1a97f5af37dbb8b9bf65a413a77c5ec021e671e9001ebba56de8387cc94d39"
+    },
+    "runtime/presets.mjs": {
+      "source": "1.11.0",
+      "sha256": "f3a66ac91c436b8274caaf3a47b74b1ae347afcdc0c311d49f69f4620d0ea1ed"
+    },
+    "runtime/remote.mjs": {
+      "source": "1.11.0",
+      "sha256": "0ca76bb6d56a6a9bcf8779930aa437c985ee3015e777218be06ecb7ae7cadd95"
+    },
+    "runtime/sdk/src/client.mjs": {
+      "source": "1.11.0",
+      "sha256": "5e7ca713d74df098449d8da65465fd948a057db53a81b55c6f45cf887883bbdc"
+    },
+    "runtime/sdk/src/connection-info.mjs": {
+      "source": "1.11.0",
+      "sha256": "0197bd2c5a003e6c70de9ee2f9704da54f9d4fd08137dc225d3cd05ca5be81af"
+    },
+    "runtime/sdk/src/controls.mjs": {
+      "source": "1.11.0",
+      "sha256": "ecff0b8d90d9ebfb05071702f129fcc1db3835d5ad3cd98449558a2f266307ab"
+    },
+    "runtime/sdk/src/feedback-cues.mjs": {
+      "source": "1.11.0",
+      "sha256": "d55bbb1b3612fd1fa8a39dd6ac59b795ba8366091fd63374ec5bbc76cfd0fef5"
+    },
+    "runtime/sdk/src/feedback.mjs": {
+      "source": "1.11.0",
+      "sha256": "2ddd8f0d4f48e66c3c64115abbd0d207b668f7d8c0fc50baa5352da46bbf9176"
+    },
+    "runtime/sdk/src/host-tools.mjs": {
+      "source": "1.11.0",
+      "sha256": "27d8be58987bc89157604b6e9dfa4b56426e6d7c4ea5139a58650f63a187b89e"
+    },
+    "runtime/sdk/src/instruments.mjs": {
+      "source": "1.11.0",
+      "sha256": "3f2a025688cd83aa4f951d35b6663d816b82532013f7e1ac6a22525722fd374b"
+    },
+    "runtime/sdk/src/output.mjs": {
+      "source": "1.11.0",
+      "sha256": "2a92fe4c13334d6eb891dd3c80bf5448928536f421146a5663ebaed774e0a28f"
+    },
+    "runtime/sdk/src/peer.mjs": {
+      "source": "1.11.0",
+      "sha256": "800da79fb2e484af7e2ac219fccc39afc38beee8de1dfab4abb37222afbd11dc"
+    },
+    "runtime/sdk/src/player-connection.mjs": {
+      "source": "1.11.0",
+      "sha256": "a37454f76ef7505532f1b93daeadcf65236adb345d832abd391eb0294b481e70"
+    },
+    "runtime/sdk/src/protocol.mjs": {
+      "source": "1.11.0",
+      "sha256": "027a2e4f730c452f41b8575d17de9b28acd92793d718e27da4671de5304431c0"
+    },
+    "runtime/sdk/src/relay-host.mjs": {
+      "source": "1.11.0",
+      "sha256": "270fbacaa36b7700e0595d707443401ee4bd3882e2eb2f2a85d7e506c2f52604"
+    },
+    "runtime/sdk/src/remote-hand.mjs": {
+      "source": "1.11.0",
+      "sha256": "de1d821dacd623165452627fda17d69243e9a0bcccfbdb9373b6ff2b0337ad1e"
+    },
+    "runtime/sdk/src/remote.mjs": {
+      "source": "1.11.0",
+      "sha256": "818271ee4fcc11d518ee828034d3362a9bc526ac0087e8f17e168755ca25168a"
+    },
+    "runtime/sdk/src/surface-patches.mjs": {
+      "source": "1.11.0",
+      "sha256": "48357e79dd18e8001599a51bb0f810f255ebf556863f5cb3e05f5e033dc86cac"
+    },
+    "runtime/sdk/src/surface.mjs": {
+      "source": "1.11.0",
+      "sha256": "781059a0322f350e24d976e5c9b778e308b3222ad636fcb6868d3d0b9a31dad2"
+    },
+    "runtime/sdk/src/timing.mjs": {
+      "source": "1.11.0",
+      "sha256": "e66128e178fee0ab128625bc5b034474f305e2591110b1ebf0efda1a295b9a3c"
+    },
+    "runtime/sdk/src/wire.mjs": {
+      "source": "1.11.0",
+      "sha256": "c6dc0ed1cb7d73879f9ecd2c29750103eafd0f3d0ac62469fe1dc48300a4e432"
+    },
+    "runtime/steam.mjs": {
+      "source": "1.11.0",
+      "sha256": "6d327c125778ec9d7c2d78ddc71b22603992f3dcc2a42c19afaabdc597182ff4"
+    },
+    "runtime/streamerbot.mjs": {
+      "source": "1.11.0",
+      "sha256": "4cb11731ae15b5025e3815c8ea04047c6254633b2012cd6bd55438d394a04ba4"
+    },
+    "runtime/typing-queue.mjs": {
+      "source": "1.11.0",
+      "sha256": "edddd02b70bd5c555a681016ba34426b99c69723e5101ce03f23990e52794834"
+    },
+    "runtime/update-helpers.mjs": {
+      "source": "1.9.0",
+      "sha256": "151f813692afc5b8ceafbc97f30bbb4c9178777f8a5425b1d288341e28431e58"
+    },
+    "runtime/update-install.mjs": {
+      "source": "1.11.0",
+      "sha256": "5d2f69c06c3272045d237956816a10c36385f95141b8e69d39a50aa9b1869bc4"
+    },
+    "runtime/update-network.mjs": {
+      "source": "1.9.0",
+      "sha256": "5fa14bd2163fee1ac964e116c3b647515d11309d57047adc34f774e308bd6d86"
+    },
+    "runtime/web/confirm.mjs": {
+      "source": "1.11.0",
+      "sha256": "6606a56da842a094d129dbe3613e808910a925cb883fa7229b232e3ff52c906f"
+    },
+    "runtime/web/deck-surface.mjs": {
+      "source": "1.11.0",
+      "sha256": "2ae26b8ce6fc567994aa512fb581463769d83fed1ce4c94b74dc29f20c04a1e4",
+      "finalBlankLine": true
+    },
+    "runtime/web/preset-editor.mjs": {
+      "source": "1.11.0",
+      "sha256": "a30a4baeb75374716bc20f44872c689a35fa1fa8cc92aef44b14d10a0d69d3f1"
+    },
+    "runtime/web/preset-model.mjs": {
+      "source": "1.11.0",
+      "sha256": "55d9ae5c9bacdd2f5e9904e7ae1153e0a9ce4b40a091d6ee01136ae35ff02ef6"
+    },
+    "runtime/windows-driver.mjs": {
+      "source": "1.11.0",
+      "sha256": "d6fe9d366dc14b1d963d581ebbf6124010ddfeb73b9e0455ca64e3867a9cf4a1"
+    }
+  },
+  "1.12.0": {
+    "runtime/apps.mjs": {
+      "source": "1.11.0",
+      "sha256": "18595cb52a97b01389063a788d60b32e11ce29cb96865df1f005416c754221ae"
+    },
+    "runtime/brand.json": {
+      "source": "1.9.0",
+      "sha256": "8f67b68879dae634b1d943c9129202572ee022aa77aeda629d4da94a4ff987ca"
+    },
+    "runtime/bridge.mjs": {
+      "source": "1.12.0",
+      "sha256": "5a4dab652fc736774e6b46dc5a5b8cc36abcfffe87461772c5b7cbf8ab91b668"
+    },
+    "runtime/deck-actions.mjs": {
+      "source": "1.11.0",
+      "sha256": "e22de3fa4b603ead0cc673f04b6446045df6eab2637ead89e977f74f804fca8b"
+    },
+    "runtime/deck-api.mjs": {
+      "source": "1.11.0",
+      "sha256": "f25df6a73390d979c8f814559465b1f45ce8e2b2d8c56a2db65d73bb9cd87422"
+    },
+    "runtime/deck-live.mjs": {
+      "source": "1.12.0",
+      "sha256": "e6e5c142a898ba34788504af362423ed369b94e676dee909560c97201543b103"
+    },
+    "runtime/deck-presets.mjs": {
+      "source": "1.11.0",
+      "sha256": "56dd97fef58c5e02ed95984a7910a46d7de7ccf862cce5551b3fdf7e11161fdb"
+    },
+    "runtime/deck-secrets.mjs": {
+      "source": "1.11.0",
+      "sha256": "5d6a14df2ded7b5ed2d57966d005b21bdd8b399852f2e3b06d35543fcb37b3e3"
+    },
+    "runtime/deck-services.mjs": {
+      "source": "1.11.0",
+      "sha256": "750cb26bc04c388b9a11e77167ff5056a16257442ef39b6f6421e383533230b8"
+    },
+    "runtime/deck-settings.mjs": {
+      "source": "1.11.0",
+      "sha256": "e29f6478b5f8b8b7e1ba0b4fdb14b2eda06e1defea609baa9a61630d52e6578a"
+    },
+    "runtime/deck-socket.mjs": {
+      "source": "1.11.0",
+      "sha256": "45c90078cfe1658ca4b72a0400ce1d9a0d7c82bb0de725e0479e4d195f2ac6ef"
+    },
+    "runtime/deck-sounds.mjs": {
+      "source": "1.11.0",
+      "sha256": "d819a18e9161447022f7cdacfadd3a4dc31d6e1f8b19516168f0ef794a080a1b"
+    },
+    "runtime/decks.mjs": {
+      "source": "1.12.0",
+      "sha256": "e821c8a245eb1a06fd74f422ae91d0fc8d09f9d3a2b986c2da6e3fb492fee867"
+    },
+    "runtime/games/bumper-circuit/common.mjs": {
+      "source": "1.12.0",
+      "sha256": "840809ad5f89eb3ee7cf9dc50c861ed2c6e685bb18406885e437245da3eddee1"
+    },
+    "runtime/games/bumper-circuit/connections.mjs": {
+      "source": "1.12.0",
+      "sha256": "b6f9b94bcb664abe97860d50a4d8413eaea616a7580c97445d1f5f73c4092645"
+    },
+    "runtime/games/bumper-circuit/racer.mjs": {
+      "source": "1.12.0",
+      "sha256": "bf3f9fb950953b681f3d5b4fb64f08c166a5de30d020a2d5e7125674f45a0386"
+    },
+    "runtime/games/bumper-circuit/remote-center.mjs": {
+      "source": "1.12.0",
+      "sha256": "ba080bfd2d6f63db5021a871d20cad243d96c74446222a638728ace0bc40ee5a"
+    },
+    "runtime/identity.mjs": {
+      "source": "1.11.0",
+      "sha256": "00a9f8d7801dea92ffdab865f549e75cff8931c5b89730f12ef88922786197ad"
+    },
+    "runtime/lights.mjs": {
+      "source": "1.11.0",
+      "sha256": "66c02a8c29a49f26d7c0ed8a3bd437b0d5820a2d8bf186c67bf3f752757d47a9"
+    },
+    "runtime/limits.mjs": {
+      "source": "1.11.0",
+      "sha256": "8896ca2e4cf59fe3c9e076fd6a84c388da87506b6e0334951f9814f26e1b99f9"
+    },
+    "runtime/local-address.mjs": {
+      "source": "1.11.0",
+      "sha256": "9291b43f8f2c5b421fe3f05949457a6174fdf0311a4cfaead2b57f550f40dfe7"
+    },
+    "runtime/obs.mjs": {
+      "source": "1.11.0",
+      "sha256": "0f00b567f667da4ae37e6e3c858eb60ada21eb2dedc26c6dd3273c9df7f58405"
+    },
+    "runtime/pairings.mjs": {
+      "source": "1.11.0",
+      "sha256": "2d93db06bc935a0a8d63ef4a21be2c7dd12c595dcb3d4cb12cb2eec0621a05e9"
+    },
+    "runtime/phone-settings.mjs": {
+      "source": "1.11.0",
+      "sha256": "1bc5620cd999f98148f3e0bafd37d3d4c55ad5192edd89b00283700dbf25e586"
+    },
+    "runtime/play-now.mjs": {
+      "source": "1.12.0",
+      "sha256": "27cabc31bf85fefb6435c2e563e8038aab72c3a6f41f196e9b4c310540b2a51a"
+    },
+    "runtime/pointer-feel.mjs": {
+      "source": "1.11.0",
+      "sha256": "2f1a97f5af37dbb8b9bf65a413a77c5ec021e671e9001ebba56de8387cc94d39"
+    },
+    "runtime/presets.mjs": {
+      "source": "1.11.0",
+      "sha256": "f3a66ac91c436b8274caaf3a47b74b1ae347afcdc0c311d49f69f4620d0ea1ed"
+    },
+    "runtime/profiles.mjs": {
+      "source": "1.12.0",
+      "sha256": "9b4a224560c25aff96159346068733451e48b11fc0dd482690662950ea08497b"
+    },
+    "runtime/remote.mjs": {
+      "source": "1.11.0",
+      "sha256": "0ca76bb6d56a6a9bcf8779930aa437c985ee3015e777218be06ecb7ae7cadd95"
+    },
+    "runtime/sdk/assets/mark.svg": {
+      "source": "1.12.0",
+      "sha256": "b9b11c2ea3a73ee2029cfbe9d6232913b17aab95961cfacff6398e9cc688a51a"
+    },
+    "runtime/sdk/src/actions.mjs": {
+      "source": "1.12.0",
+      "sha256": "ef910667ce4eaf5db43850a620b61bf01a9e37c74570d07b98c8e6f421a1d8bd"
+    },
+    "runtime/sdk/src/client.mjs": {
+      "source": "1.11.0",
+      "sha256": "5e7ca713d74df098449d8da65465fd948a057db53a81b55c6f45cf887883bbdc"
+    },
+    "runtime/sdk/src/connection-info.mjs": {
+      "source": "1.11.0",
+      "sha256": "0197bd2c5a003e6c70de9ee2f9704da54f9d4fd08137dc225d3cd05ca5be81af"
+    },
+    "runtime/sdk/src/connection.mjs": {
+      "source": "1.12.0",
+      "sha256": "c9e3d2ca1d2802c775c9c787c87772cae418efc0cbff26941404151a26045c15"
+    },
+    "runtime/sdk/src/controls.mjs": {
+      "source": "1.11.0",
+      "sha256": "ecff0b8d90d9ebfb05071702f129fcc1db3835d5ad3cd98449558a2f266307ab"
+    },
+    "runtime/sdk/src/feedback-cues.mjs": {
+      "source": "1.11.0",
+      "sha256": "d55bbb1b3612fd1fa8a39dd6ac59b795ba8366091fd63374ec5bbc76cfd0fef5"
+    },
+    "runtime/sdk/src/feedback.mjs": {
+      "source": "1.11.0",
+      "sha256": "2ddd8f0d4f48e66c3c64115abbd0d207b668f7d8c0fc50baa5352da46bbf9176"
+    },
+    "runtime/sdk/src/host-tools.mjs": {
+      "source": "1.11.0",
+      "sha256": "27d8be58987bc89157604b6e9dfa4b56426e6d7c4ea5139a58650f63a187b89e"
+    },
+    "runtime/sdk/src/index.mjs": {
+      "source": "1.12.0",
+      "sha256": "790b25b8da810c6be9ad488e25e934e4902089abbf6d43dee706a78a45724b98"
+    },
+    "runtime/sdk/src/instruments.mjs": {
+      "source": "1.11.0",
+      "sha256": "3f2a025688cd83aa4f951d35b6663d816b82532013f7e1ac6a22525722fd374b"
+    },
+    "runtime/sdk/src/keyboard-input.mjs": {
+      "source": "1.12.0",
+      "sha256": "9688132b7ff96a3ceaebbaa25ab0294f7839d1ae5fc54e781f5fccacf8e7b255"
+    },
+    "runtime/sdk/src/keyboards.mjs": {
+      "source": "1.12.0",
+      "sha256": "0e315e6d61fd2ec7810ff122119f858492af69443d44fc6153ff104f6929ea41"
+    },
+    "runtime/sdk/src/output.mjs": {
+      "source": "1.11.0",
+      "sha256": "2a92fe4c13334d6eb891dd3c80bf5448928536f421146a5663ebaed774e0a28f"
+    },
+    "runtime/sdk/src/peer.mjs": {
+      "source": "1.11.0",
+      "sha256": "800da79fb2e484af7e2ac219fccc39afc38beee8de1dfab4abb37222afbd11dc"
+    },
+    "runtime/sdk/src/player-connection.mjs": {
+      "source": "1.11.0",
+      "sha256": "a37454f76ef7505532f1b93daeadcf65236adb345d832abd391eb0294b481e70"
+    },
+    "runtime/sdk/src/protocol.mjs": {
+      "source": "1.11.0",
+      "sha256": "027a2e4f730c452f41b8575d17de9b28acd92793d718e27da4671de5304431c0"
+    },
+    "runtime/sdk/src/relay-host.mjs": {
+      "source": "1.11.0",
+      "sha256": "270fbacaa36b7700e0595d707443401ee4bd3882e2eb2f2a85d7e506c2f52604"
+    },
+    "runtime/sdk/src/remote-hand.mjs": {
+      "source": "1.11.0",
+      "sha256": "de1d821dacd623165452627fda17d69243e9a0bcccfbdb9373b6ff2b0337ad1e"
+    },
+    "runtime/sdk/src/remote.mjs": {
+      "source": "1.11.0",
+      "sha256": "818271ee4fcc11d518ee828034d3362a9bc526ac0087e8f17e168755ca25168a"
+    },
+    "runtime/sdk/src/surface-patches.mjs": {
+      "source": "1.11.0",
+      "sha256": "48357e79dd18e8001599a51bb0f810f255ebf556863f5cb3e05f5e033dc86cac"
+    },
+    "runtime/sdk/src/surface.mjs": {
+      "source": "1.11.0",
+      "sha256": "781059a0322f350e24d976e5c9b778e308b3222ad636fcb6868d3d0b9a31dad2"
+    },
+    "runtime/sdk/src/timing.mjs": {
+      "source": "1.11.0",
+      "sha256": "e66128e178fee0ab128625bc5b034474f305e2591110b1ebf0efda1a295b9a3c"
+    },
+    "runtime/sdk/src/wire.mjs": {
+      "source": "1.11.0",
+      "sha256": "c6dc0ed1cb7d73879f9ecd2c29750103eafd0f3d0ac62469fe1dc48300a4e432"
+    },
+    "runtime/sdk/web/gamepad-layout.mjs": {
+      "source": "1.12.0",
+      "sha256": "0a09b1e0d1859ec3f6a8dcd084d6158b85cecb5bf3d346ae1347f1a611a99788"
+    },
+    "runtime/sdk/web/gamepad-paint.mjs": {
+      "source": "1.12.0",
+      "sha256": "7366cc0973a1d840a529ac35ae80c5ef0a345051e3e3fea92dafa2bb64870787"
+    },
+    "runtime/sdk/web/input-time.mjs": {
+      "source": "1.12.0",
+      "sha256": "294e86cac3eca6e23134a1140b2a84ab58946e312ab6b7ae4ec083a870438bca"
+    },
+    "runtime/sdk/web/lcd-text.mjs": {
+      "source": "1.12.0",
+      "sha256": "7d134801dd59dbe29e8e6da0bdf72440454611828e151685fe97a36b71ea47af"
+    },
+    "runtime/sdk/web/pixel-font.mjs": {
+      "source": "1.12.0",
+      "sha256": "3755dec2e936bb755a8ff27e793b00a0ef97aec32c3845b34c7cb542e942b856"
+    },
+    "runtime/sdk/web/press-feedback.mjs": {
+      "source": "1.12.0",
+      "sha256": "dc3fc203fd15e4335abbf3146f89b711507d4eb1d06ffde140c2a62db88ec58d"
+    },
+    "runtime/sdk/web/safe-area.mjs": {
+      "source": "1.12.0",
+      "sha256": "ec22398f416e29a502ea3fd5fb76c96b0078ec26bd173e8aae3aa39688804df8"
+    },
+    "runtime/sdk/web/surface-layout.mjs": {
+      "source": "1.12.0",
+      "sha256": "1fe991848a3876a25200bc71ee0442cbe81d3b99e7ac0148cabd99cf5cfbadc8"
+    },
+    "runtime/sdk/web/surface-paint.mjs": {
+      "source": "1.12.0",
+      "sha256": "57fd3011246028355c740b5d2b5f587bf8211d2a18b30db445b61aab316fce3f"
+    },
+    "runtime/sdk/web/surface-patch.mjs": {
+      "source": "1.12.0",
+      "sha256": "6b50c8fe9d14568025d19910804be551d7e27428663f6b5f51b2c417e5a58173"
+    },
+    "runtime/sdk/web/surface-transition.mjs": {
+      "source": "1.12.0",
+      "sha256": "5c28c3321e440ff0706be67fbe336bd303b0dd3790b9211c88362fd69950aea4"
+    },
+    "runtime/sdk/web/surface.mjs": {
+      "source": "1.12.0",
+      "sha256": "f6feff793afd7f92d55f9a0e5788b98a01f677cb3ebe2ee5a5da86c27ace1546"
+    },
+    "runtime/sdk/web/touch-layout.mjs": {
+      "source": "1.12.0",
+      "sha256": "a5deac54709db1f3016e6bac756abeafe578db7f46544394b3d9a72b1fcaf498"
+    },
+    "runtime/sdk/web/trackpad-gesture.mjs": {
+      "source": "1.12.0",
+      "sha256": "719c4ceeb60e9994682698f0c9b6223ccd5069b453bdb462fc8c1ec508232a69"
+    },
+    "runtime/sdk/web/wheel-flight-paint.mjs": {
+      "source": "1.12.0",
+      "sha256": "cf59f0a03346c9e81f64bbc8d43b52776d93a0bf56c63983dc8103cef7578c92"
+    },
+    "runtime/steam.mjs": {
+      "source": "1.11.0",
+      "sha256": "6d327c125778ec9d7c2d78ddc71b22603992f3dcc2a42c19afaabdc597182ff4"
+    },
+    "runtime/streamerbot.mjs": {
+      "source": "1.11.0",
+      "sha256": "4cb11731ae15b5025e3815c8ea04047c6254633b2012cd6bd55438d394a04ba4"
+    },
+    "runtime/typing-queue.mjs": {
+      "source": "1.11.0",
+      "sha256": "edddd02b70bd5c555a681016ba34426b99c69723e5101ce03f23990e52794834"
+    },
+    "runtime/update-helpers.mjs": {
+      "source": "1.9.0",
+      "sha256": "151f813692afc5b8ceafbc97f30bbb4c9178777f8a5425b1d288341e28431e58"
+    },
+    "runtime/update-install.mjs": {
+      "source": "1.11.0",
+      "sha256": "5d2f69c06c3272045d237956816a10c36385f95141b8e69d39a50aa9b1869bc4"
+    },
+    "runtime/update-network.mjs": {
+      "source": "1.9.0",
+      "sha256": "5fa14bd2163fee1ac964e116c3b647515d11309d57047adc34f774e308bd6d86"
+    },
+    "runtime/web/bumper-circuit-render.mjs": {
+      "source": "1.12.0",
+      "sha256": "4a479208a342e8b61550b6747797c2571a88ec5dee2c94c79d0480d8376d2c17"
+    },
+    "runtime/web/confirm.mjs": {
+      "source": "1.11.0",
+      "sha256": "6606a56da842a094d129dbe3613e808910a925cb883fa7229b232e3ff52c906f"
+    },
+    "runtime/web/controller-hero.mjs": {
+      "source": "1.12.0",
+      "sha256": "126140f8ccfc469f5dc356e15bd20def23af3f7bdc7805e13bc28cfd3741f923"
+    },
+    "runtime/web/deck-studio.mjs": {
+      "source": "1.12.0",
+      "sha256": "cb1fec9cde12aca2279c2357cd0f755e42d28ab9601470933090bddcce18db0c"
+    },
+    "runtime/web/deck-surface.mjs": {
+      "source": "1.12.0",
+      "sha256": "27fa49206ce17dcf875ef8ca4a5f23ced97926eb36f4903b9040af775294a16e",
+      "finalBlankLine": true
+    },
+    "runtime/web/desktop.css": {
+      "source": "1.12.0",
+      "sha256": "13dc23399689f26cfffab6ac7f6b3d5f9c63e30ec74f0590241445e1cf4489f9"
+    },
+    "runtime/web/desktop.html": {
+      "source": "1.12.0",
+      "sha256": "85893d66cbd169859ee10579fabee931d2034326e20d4b3c717d0ebc517a8196"
+    },
+    "runtime/web/desktop.mjs": {
+      "source": "1.12.0",
+      "sha256": "caa0d9832d6c3bd64f288ebe21d1e53addd542a3d579547b868ed83ed4ad754a"
+    },
+    "runtime/web/edit-queue.mjs": {
+      "source": "1.12.0",
+      "sha256": "6ec97520e060b4ab4fcff88dccc3028cbf36263627c676878e51b3fce0eaa3f7"
+    },
+    "runtime/web/gamepad-editor.mjs": {
+      "source": "1.12.0",
+      "sha256": "18fe58f0d2779f1831172d8acbe5a1a80608dc234b4c41b2b8065256671c4f7f"
+    },
+    "runtime/web/help.mjs": {
+      "source": "1.12.0",
+      "sha256": "0442cd71327fb0ed4eb2ff08562340651e7dc10019f96076c605cd1e8e0ae888"
+    },
+    "runtime/web/join-prompt.mjs": {
+      "source": "1.12.0",
+      "sha256": "e3c650602886bf3b6ef7602eb08bbaf581720ee3bd7eafd098a9159122a75771"
+    },
+    "runtime/web/join-queue.mjs": {
+      "source": "1.12.0",
+      "sha256": "15a067051630ca5a8da2221fcbf80558c3c215775d677dac1fc27bd82fbbcd3f"
+    },
+    "runtime/web/look-art.mjs": {
+      "source": "1.12.0",
+      "sha256": "037a7931ee58c90c2ca79267a48a78633f4a80007646b799b7db6f63869a4e5f"
+    },
+    "runtime/web/look-hardware.mjs": {
+      "source": "1.12.0",
+      "sha256": "853e0f27690bafd32b5b7a8fedb60e3939623e7684439ac06ebb3be4898f33a6"
+    },
+    "runtime/web/look-model.mjs": {
+      "source": "1.12.0",
+      "sha256": "9d6eb9f50be1ac2c08f8cf0bc8844dd28ba02fda945581c8a7daabd4d9dfc272"
+    },
+    "runtime/web/look-options.mjs": {
+      "source": "1.12.0",
+      "sha256": "53f05be829c5a2613ca3883f00dfb27e7a506a5ac54a5357a086d054e8e3c621"
+    },
+    "runtime/web/look-preview.mjs": {
+      "source": "1.12.0",
+      "sha256": "ac67bcb9b4f899fdbcaf0cf3cbeaee002176547633b0d19ad2fe89d5ce2daa76"
+    },
+    "runtime/web/look-remote-layout.mjs": {
+      "source": "1.12.0",
+      "sha256": "b355d48d597a16c777ac9266bd8ec7b5aff398e857142a4e19d34fc590d52fcb"
+    },
+    "runtime/web/look-sounds.mjs": {
+      "source": "1.12.0",
+      "sha256": "197e1e948d5f091e8b65ac333f8601b6c7eaab6ed5aae32624d01dd7f86ae184"
+    },
+    "runtime/web/look-studio.mjs": {
+      "source": "1.12.0",
+      "sha256": "7b8cdd0785a7d61f9602cda03b1a8aeb72d2eec07c96383aa71290b672ec0cfb"
+    },
+    "runtime/web/look-themes.mjs": {
+      "source": "1.12.0",
+      "sha256": "e9af0c91e0847158b2657d3191f665b244be7da05062c78f702c92621b70e1f4"
+    },
+    "runtime/web/native.mjs": {
+      "source": "1.12.0",
+      "sha256": "2eeee1894b2118520c5e4c94d7d4447f87b807f96df3e56de4c4ec4b022ca430"
+    },
+    "runtime/web/permission.mjs": {
+      "source": "1.12.0",
+      "sha256": "c12b591cce3fd1565689afed0d262e79f8278af1a88b29024a9aebb78a15173c"
+    },
+    "runtime/web/play-now.mjs": {
+      "source": "1.12.0",
+      "sha256": "0def85f8138712bfc2823e40e99d5035f6ea821830cee7536ad071dc1b1f7a36"
+    },
+    "runtime/web/preset-model.mjs": {
+      "source": "1.12.0",
+      "sha256": "eeebb1b1036d6c7323714fb9011e17d366eb77b51f9b4347ac61e0ee29588bf8"
+    },
+    "runtime/web/pro-model.mjs": {
+      "source": "1.12.0",
+      "sha256": "91697438516a9cb967271ecf1a2c94c2e7c3248f79f2041eb6d9f12bbcc0c9b7"
+    },
+    "runtime/web/profile-model.mjs": {
+      "source": "1.12.0",
+      "sha256": "56315f1e5259b9ad480cabbf75fed89887419d1015bcba74507292b462e848c8"
+    },
+    "runtime/web/profile-side.mjs": {
+      "source": "1.12.0",
+      "sha256": "d3ac58028260468d510f9317aff985c6912440fae5491199010535182cbd0931"
+    },
+    "runtime/web/studio.css": {
+      "source": "1.12.0",
+      "sha256": "113bf9129ec9855f26f06936276e96f1608bd02646d3b7507ade4c7c9804f5cc"
+    },
+    "runtime/web/updates.mjs": {
+      "source": "1.12.0",
+      "sha256": "0732dfd202ab994d071861be55d01552d2e4f9b2f64c79ab1ac6e30ede23db7e"
+    },
+    "runtime/windows-driver.mjs": {
+      "source": "1.11.0",
+      "sha256": "d6fe9d366dc14b1d963d581ebbf6124010ddfeb73b9e0455ca64e3867a9cf4a1"
+    },
+    "tests/support/desktop-review-fixture.mjs": {
+      "source": "1.12.0",
+      "sha256": "5777d9e7b43e5fa62603f52e60939976843dbdafde65657c598c5bd480b7abe0"
+    },
+    "tests/support/studio-browser.mjs": {
+      "source": "1.12.0",
+      "sha256": "a79300985d53ab00d0f1ea213737e72bbe9cd687a3fd0df3e219f641d8231359"
+    }
+  }
+}

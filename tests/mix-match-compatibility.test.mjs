@@ -2,17 +2,15 @@ import './support/reserved-ports.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import os from 'node:os';
 import path from 'node:path';
-import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {replayLookSettings} from '../runtime/sdk/testing/compatibility/look-settings-replay.mjs';
 import {mixSettings,exampleMix} from './support/mix-match-fixture.mjs';
 import {studioBrowser,clickWhenReady} from './support/studio-browser.mjs';
 import {until} from './support/desktop-review-fixture.mjs';
 // The previous desktop is this repository's own 1.12.0 release, from before mix and match.
-import {RELEASE_1_12_0} from './support/legacy-runtime.mjs';
-async function previous(t){const directory=await fs.mkdtemp(path.join(os.tmpdir(),'desktop-mix-compat-')),archive=path.join(directory,'old.tar');t.after(()=>fs.rm(directory,{recursive:true,force:true}));execFileSync('git',['archive',RELEASE_1_12_0,'--output',archive],{cwd:new URL('../',import.meta.url)});execFileSync('tar',['-xf',archive,'-C',directory]);await fs.symlink(await fs.realpath(new URL('../node_modules',import.meta.url)),path.join(directory,'node_modules'));return directory;}
+import {legacyRuntime,RELEASE_1_12_0} from './support/legacy-runtime.mjs';
+const previous = t => legacyRuntime(t, RELEASE_1_12_0, {originalStudio:true});
 test('SDK settings replay: previous desktop accepts new rows without disrupting the phone',async t=>{
  const directory=await previous(t),{createCompanion}=await import(pathToFileURL(path.join(directory,'runtime/bridge.mjs'))),state=path.join(directory,'state');await fs.mkdir(state);
  const host=createCompanion({port:49790,host:'127.0.0.1',startHelper:false,asset:async()=>Buffer.from('fixture'),deckDirectory:state,readApps:async()=>[],readSteamLibrary:async()=>[]}),address=await host.listen();

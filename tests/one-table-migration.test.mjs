@@ -1,6 +1,6 @@
 // The two profile stores of 1.12.0 (presets.json: key layouts; profiles.json: gamepad, trackpad
 // and keyboard profiles) are read into the one table without loss, written to a new file, and
-// never touched again. The old stores here are made by this repository's real 1.12.0 code (commit bc09007),
+// never touched again. The old stores here are made by this repository's real 1.12.0 code,
 // and the copies under tests/fixtures/desktop-1.12.0 are what that code wrote on 11 November 2026
 // (regenerate with ONE_TABLE_WRITE_FIXTURES=<folder> and this test).
 import './support/reserved-ports.mjs';

@@ -62,9 +62,10 @@ export function createControllerHero({host,phone,profile,backend,selected=-1,onS
  options.view={...options.view,completeControls:profile.parts&&normalizeParts(profile.parts)?partsView(profile.parts).completeControls:true,labels:presetLabelSet(profile,!!phone.labelShapes),...(labels?{faceLabels:labels}:{}),...(captions&&!tags?{captions}:{})};
  // A controller built from parts is drawn from them (the phone draws the same).
  options.parts=built?.parts||null;
- const stop=mountLookPreview(art,options);
- function layout(g,size){
-  const next=JSON.stringify([size,g.v,g.targets.map(t=>[t.id,t.center])]);if(next===geometryKey){live();return;}geometryKey=next;
+ // A resize may replace the buttons while a key is down.
+ function layout(g,size){rebuild(g,size);live();}
+ function rebuild(g,size){
+  const next=JSON.stringify([size,g.v,g.targets.map(t=>[t.id,t.center])]);if(next===geometryKey)return;geometryKey=next;
   for(const h of hits.values())h.remove();hits.clear();under.clear();if(!tags)return;
   for(const t of g.targets){let i=BUTTONS.indexOf(t.id);if(t.id==='stick.left')i=STICK;if(t.id==='stick.right')i=STICK+1;
    const extra=built?.table.extras.find(e=>e.id===t.id);if(extra)i=extra.index;
@@ -160,6 +161,8 @@ export function createControllerHero({host,phone,profile,backend,selected=-1,onS
    Object.assign(line.style,{left:'calc(50% + '+Math.cos(angle)*radius+'px)',top:'calc(50% + '+Math.sin(angle)*radius+'px)',width:Math.max(0,Math.hypot(dx,dy)-radius-edge)+'px',transform:'rotate('+angle+'rad)'});h.prepend(line);
   }
  }
+ // The first layout runs synchronously and needs the live input handlers.
+ const stop=mountLookPreview(art,options);
  return {
   /** Moves the highlight to the control being edited (a stick's tap and double tap light the stick). */
   select(i){current=i>=EXTRA?i:i>=30?(hits.has(i)?i:STICK+((i-30)>>2)):i===10||i===16?STICK:i===11||i===17?STICK+1:i;for(const [id,h]of hits){h.classList.toggle('selected',id===current);h.setAttribute('aria-pressed',String(id===current));}},
