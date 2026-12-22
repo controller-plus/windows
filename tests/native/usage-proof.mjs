@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
+import {release} from 'node:os';
 
 /** Before the studio has ever been on screen: the app has run, and not one batch was sent. */
 export async function proveSilence({a, receiver, pass, label}) {
@@ -38,6 +39,22 @@ export async function usageReceiver(port) {
   };
 }
 
+// Compare against the host running the packaged build. A Linux kernel
+// version is not the release of the distribution. No runner has a visitor ID.
+export function checkLaunchEvents(events, os, kernel = release()) {
+  const expected = {os, device: 'computer', env: 'test'};
+  if (os === 'windows') {
+    // Both Windows 10 and Windows 11 identify as 10.0. The build distinguishes them.
+    assert.match(kernel, /^10[.]0[.][0-9]+/);
+    expected.osMajor = Number(kernel.split('.')[2]) >= 22000 ? 11 : 10;
+  } else assert.equal(os, 'linux');
+  for (const name of ['first_open', 'app_open']) {
+    const launches = events.filter(e => e.n === name);
+    assert.equal(launches.length, 1, 'one ' + name + ' on a fresh install');
+    assert.deepEqual(launches[0].p, expected, name + ' must contain only the launch fields for this runner');
+  }
+}
+
 /** After the studio had its chance to be on screen: the app itself records whether the switch was shown. */
 export async function proveUsage({a, receiver, root, pass, until, os, version, secrets = []}) {
   const record = {batchesBefore: receiver.batches.length};
@@ -56,11 +73,9 @@ export async function proveUsage({a, receiver, root, pass, until, os, version, s
     const batch = receiver.batches[0].body, events = receiver.events();
     record.firstBatch = batch;
     assert.equal(batch.platform, 'desktop'); assert.equal(batch.version, version); assert.match(batch.install, /^d[0-9a-f]{32}$/); assert.match(batch.session, /^s[0-9a-f]{16}$/);
-    const first = events.find(e => e.n === 'first_open'), open = events.find(e => e.n === 'app_open');
-    assert.deepEqual(first?.p, {os}, 'first_open names this OS and carries no visitor on a runner');
-    assert.deepEqual(open?.p, {os});
+    checkLaunchEvents(events, os);
     const text = JSON.stringify(receiver.batches);
-    for (const secret of secrets.filter(Boolean)) assert(!text.includes(secret), 'a usage batch carries ' + secret);
+    for (const secret of secrets.filter(Boolean)) assert(!text.includes(secret), 'a usage batch contains a private value');
     pass('usage data: after the switch was shown, batches name ' + os + ' (first_open, app_open) and carry no names, tokens or paths');
     // Off: nothing more is sent, whatever happens next.
     const off = await a.action({action: 'usage-data', enabled: false});

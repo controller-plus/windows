@@ -6,6 +6,7 @@ import http from 'node:http';
 import path from 'node:path';
 import {openUsage, usageEndpoint, usageTestTiming, downloadVisitor, noUsage} from '../runtime/usage.mjs';
 import {FEATURES, knownFeature} from '../runtime/web/usage-catalog.mjs';
+import {checkLaunchEvents} from './native/usage-proof.mjs';
 import {EVENT_SHAPES} from './support/usage-events-server.mjs';
 import {setup, root, pause, until} from './support/desktop-review-fixture.mjs';
 
@@ -49,6 +50,27 @@ test('nothing leaves before the studio showed the switch; the first launch waits
   assert.equal(await again.flush(), true);
   assert.equal(r.batches[1].install, batch.install); assert.notEqual(r.batches[1].session, batch.session);
   assert.deepEqual(r.batches[1].events.map(e => e.n), ['app_open']);
+});
+
+test('the packaged launch check accepts current desktop events and rejects extra fields', async t => {
+  for (const [platform, os, osRelease] of [
+    ['linux', 'linux', '6.8.0-49-generic'],
+    ['win32', 'windows', '10.0.20348'],
+    ['win32', 'windows', '10.0.26100'],
+  ]) {
+    const r = await receiver(t);
+    const usage = await open(t, {directory: await folder(), endpoint: r.url, platform, osRelease});
+    await usage.shown();
+    assert.equal(await usage.flush(), true);
+    const events = r.events();
+    checkLaunchEvents(events, os, osRelease);
+    for (const name of ['first_open', 'app_open']) {
+      const changed = structuredClone(events);
+      changed.find(e => e.n === name).p.visitor = 'fixture';
+      assert.throws(() => checkLaunchEvents(changed, os, osRelease), /only the launch fields/);
+    }
+    await usage.close();
+  }
 });
 
 test('the off switch stops everything at once and survives a restart and a failed save', async t => {

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.19.3 (2026-12-23)
+
+The packaged app check verifies the exact fields in both launch events. It rejects extra fields and visitor IDs on test machines.
+
 ## 1.19.2 (2026-12-23)
 
 The packaged app test now checks that a phone can play and switch profiles after the player chooses **Not now** when asked to share controller settings.
