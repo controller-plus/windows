@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.19.2 (2026-12-23)
+
+The packaged app test now checks that a phone can play and switch profiles after the player chooses **Not now** when asked to share controller settings.
+
 ## 1.19.1 (2026-12-23)
 
 The controller picture keeps held buttons lit when it resizes. Settings explains how to copy the version and support address. Package, upgrade and rollback checks run from a public source checkout.

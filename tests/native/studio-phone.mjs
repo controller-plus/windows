@@ -37,9 +37,20 @@ export async function proveStudio({a,observed,root,pass,until,windows,recording=
   let p=(await a.status()).room.players.find(p=>p.name==='SDK browser phone');
   step('approve SDK phone');await studio.waitForSelector('#join-dialog[open]');await studio.bringToFront();await studio.locator('#join-let-in').click();
   await phone.waitForFunction(()=>window.controllerPlusTest?.snapshot().connected,{timeout:20000});
+  // A fresh browser asks separately about sharing settings. Playing must
+  // still work when the player chooses Not now on the phone.
+  step('decline settings access on the SDK phone');await phone.bringToFront();
+  await phone.waitForSelector('#settings-consent[open] #consent-deny',{visible:true});
+  await phone.tap('#consent-deny');
+  await phone.waitForSelector('#settings-consent:not([open])');
+  await studio.bringToFront();
   step('select SDK phone');await a.action({action:'studio-select',playerId:p.id,mode:'gamepad',id:'gamepad'});
   await studio.locator('[data-phone="'+p.id+'"]').click();
-  await studio.waitForFunction(()=>document.querySelector('#stage-phone')?.dataset.mode==='gamepad');
+  await studio.waitForFunction(id=>{
+   const stage=document.querySelector('#stage-phone');
+   return stage?.dataset.phone===id&&stage.dataset.mode==='gamepad';
+  },{},p.id);
+  step('wait for the SDK phone gamepad');
   await phone.waitForFunction(()=>window.controllerPlusTest?.controls().some(c=>c.id==='face.south'));
   step('press SDK phone button');await phone.bringToFront();const control=await phone.evaluate(()=>window.controllerPlusTest.controls().find(c=>c.id==='face.south'));
   let pressIndex=-1;const begin=observed.length;
