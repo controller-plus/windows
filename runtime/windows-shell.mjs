@@ -40,7 +40,7 @@ export async function singleWindowsInstance(directory, activate, command = 'acti
   }
 }
 
-export async function startWindowsShell({ executable, url, directory, icon, report, onCommand, onExit }) {
+export async function startWindowsShell({ labels = [], executable, url, directory, icon, report, onCommand, onExit }) {
   const candidates = [];
   // Only the disposable CI fixture may substitute a browser. It never runs on a user's PC.
   if (process.env.GITHUB_ACTIONS === 'true' && process.env.CONTROLLER_PLUS_SHELL_BROWSER)
@@ -55,6 +55,7 @@ export async function startWindowsShell({ executable, url, directory, icon, repo
   }
   const child = spawn(executable, [url, path.join(directory, 'studio-profile'), icon, report, ...new Set(candidates)], {
     windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'], shell: false,
+    env: { ...process.env, ...Object.fromEntries(labels.map((text,i) => ['CONTROLLER_PLUS_TRAY_'+i,text])) },
   });
   child.stdin.on('error', () => {});
   let buffer = '';

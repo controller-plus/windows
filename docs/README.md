@@ -12,6 +12,8 @@ Scan a game’s QR for its own controls. To play an installed game through the d
 
 ## By topic
 
+- [App language and phone keyboard layouts](reference.md#app-language-and-keyboard-layout)
+
 - [Game keys, mouse and controller profiles](reference.md#profiles-gamepad-buttons-keys-and-the-mouse)
 - [Signing and driver checks](windows-release.md)
 - [Driver provenance and license](../third-party/vigembus/README.txt)

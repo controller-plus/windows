@@ -21,6 +21,7 @@ import { nodePeerConnection } from "./sdk/adapters/node-peer.mjs";
 import { findOjd, createOjdGamepads } from "./ojd.mjs";
 import { XBOX_DRIVER_ASSET, XBOX_DRIVER_FILE, XBOX_DRIVER_LICENSE } from "./windows-driver.mjs";
 import { singleWindowsInstance, startWindowsShell } from "./windows-shell.mjs";
+import { openLanguagePreference, preferredSystemLanguage, nativeMessages } from "./ui-language.mjs";
 import { openPhoneSettings } from "./phone-settings.mjs";
 import { createJoinAttention } from "./web/join-queue.mjs";
 async function main() {
@@ -203,6 +204,46 @@ async function main() {
     visitor: () => downloadVisitor(),
     ...usageTestTiming(),
   });
+  let shellExecutable, windowsUILanguages = [];
+  if (windowed) {
+    if (!directory) directory = await fs.mkdtemp(path.join(os.tmpdir(), "controller-plus-"));
+    shellExecutable = isSea ? path.join(directory, "windows-shell.exe") : path.resolve(runtimeRoot, "../build/package/win-x64/windows-shell.exe");
+    if (isSea) {
+      const bytes = await asset("native/windows-shell.exe");
+      if (crypto.createHash("sha256").update(bytes).digest("hex") !== manifest.files["native/windows-shell.exe"])
+        throw new Error("The Windows shell is damaged. Download Controller+ again.");
+      await fs.writeFile(shellExecutable, bytes, { flag: "wx" });
+    }
+    try {
+      const names = execFileSync(shellExecutable, ["--ui-languages"], {
+        encoding: "utf8", windowsHide: true, timeout: 1500, maxBuffer: 8192, stdio: ["ignore","pipe","ignore"],
+      });
+      windowsUILanguages = names.trim().split(/\s+/);
+    } catch { /* The system format locale still works with an older tray helper. */ }
+  }
+  // Fixed numeric slots mirror the native tray. No translated text is a command.
+  const trayKeys = [
+    "The studio could not open. Install Microsoft Edge or Chrome, then choose Open Controller+ here.",
+    "The studio opened in your browser. Controller+ keeps running here. Choose Quit to stop phone input.",
+    "Report copied. Paste it into an email to hello@controller.plus.",
+    "Open Controller+",
+    "Install Xbox controller driver",
+    "Check controller",
+    "Copy a report",
+    "Quit Controller+",
+    "Phone input keeps running when you close the studio. Right-click this icon to open it or quit.",
+    "Phone input is running"
+  ];
+  let uiWords = new Map();
+  const trayLabel = text => uiWords.get(text) || text;
+  const trayText = () => trayKeys.map(text => trayLabel(text).replace(/[\r\n\0]/g, " ").slice(0, 400));
+  const languagePreference = await openLanguagePreference(stateDirectory(), {
+    system: preferredSystemLanguage(process.env, process.platform, windowsUILanguages),
+    onChange: async tag => {
+      uiWords = await nativeMessages(asset, tag);
+      trayText().forEach((text,i) => shell?.send("label " + i + " " + text));
+    },
+  });
   const service = createCompanion({
     usage,
     onJoinRequests: createJoinAttention(line => { if (process.argv.includes("--json")) process.stdout.write(line); }),
@@ -219,6 +260,7 @@ async function main() {
     presets: await openPresets(stateDirectory()),
     profiles: await openProfiles(stateDirectory()),
     // New phones wait in the studio until the owner lets them in (a setting there turns it off).
+    languagePreference,
     phoneSettings: await openPhoneSettings(stateDirectory()),
     decks: await openDecks(stateDirectory()),
     deckDirectory: stateDirectory(),
@@ -262,15 +304,7 @@ async function main() {
     );
   else if (!windowed) console.log("Controller+ desktop controls: " + ready.ownerURL);
   if (windowed) {
-    if (!directory) directory = await fs.mkdtemp(path.join(os.tmpdir(), "controller-plus-"));
-    const shellExecutable = isSea ? path.join(directory, "windows-shell.exe") : path.resolve(runtimeRoot, "../build/package/win-x64/windows-shell.exe");
     const icon = path.join(directory, "AppIcon.ico");
-    if (isSea) {
-      const bytes = await asset("native/windows-shell.exe");
-      if (crypto.createHash("sha256").update(bytes).digest("hex") !== manifest.files["native/windows-shell.exe"])
-        throw new Error("The Windows shell is damaged. Download Controller+ again.");
-      await fs.writeFile(shellExecutable, bytes, { flag: "wx" });
-    }
     await fs.writeFile(icon, isSea ? await asset("native/AppIcon.ico") : await fs.readFile(path.resolve(runtimeRoot, "../Resources/AppIcon.ico")));
     const report = path.join(stateDirectory(), "windows-report.txt");
     async function freshCheck() {
@@ -281,18 +315,19 @@ async function main() {
       const current = service.getBackend();
       return current.controllerCheck === previous ? { ...current, controllerCheck: { confirmed: false, error: "helper_did_not_answer" } } : current;
     }
-    shell = await startWindowsShell({ executable: shellExecutable, url: ready.ownerURL, directory: stateDirectory(), icon, report,
+    uiWords = await nativeMessages(asset, languagePreference.effective);
+    shell = await startWindowsShell({ labels:trayText(), executable: shellExecutable, url: ready.ownerURL, directory: stateDirectory(), icon, report,
       onExit: () => { void shutdown(); }, onCommand: async command => {
         if (command === "quit") return shutdown();
         if (command === "check") {
           const backend = await freshCheck();
-          shell.send("message " + (backend.controllerCheck?.confirmed ? "Windows sees your Controller+ controller through XInput. You can open your game." :
+          shell.send("message " + trayLabel(backend.controllerCheck?.confirmed ? "Windows sees your Controller+ controller through XInput. You can open your game." :
             backend.gamepadAvailable ? "The driver is ready, but Windows has not detected a Controller+ controller. Connect a phone set to Controller, then check again." : "The Xbox controller driver is not ready. Choose Install Xbox controller driver here. Keys and the mouse still work."));
         }
         if (command === "install") {
           const response = await fetch(new URL("/api/action", ready.ownerURL), { method: "POST", headers: { Authorization: "Bearer " + service.ownerToken, "Content-Type": "application/json" }, body: JSON.stringify({ action: "install-xbox-driver" }) });
           const result = await response.json();
-          shell.send("message " + (!response.ok ? result.message || "Driver setup is already running or the driver is already installed. Choose Check controller." :
+          shell.send("message " + trayLabel(!response.ok ? result.message || "Driver setup is already running or the driver is already installed. Choose Check controller." :
             service.getBackend().driverInstall === "restart-required" ? "Windows says a restart is needed. Keys and the mouse work until you restart." : "Driver setup finished. Phones set to Controller are ready; choose Check controller to confirm."));
         }
         if (command === "report") {

@@ -1,3 +1,4 @@
+import { tr } from './locale.mjs';
 import {OPTION_HELP} from "./option-help.mjs";
 // Small "?" buttons that explain a feature in plain words, beside it. Click (or Enter) opens a
 // short note under the button; a click anywhere else, Escape or another "?" closes it.
@@ -18,7 +19,7 @@ function show(button) {
   pop.setAttribute("role", "tooltip");
   pop.id = "help-pop";
   // The words for this computer, read now: the studio learns which computer it is after some buttons exist.
-  pop.textContent = OPTION_HELP[button.dataset.helpId] || button.dataset.help;
+  pop.textContent = tr(OPTION_HELP[button.dataset.helpId] || button.dataset.help);
   // A note in a modal must be in that modal's top layer, not behind its backdrop.
   (button.closest("dialog") || document.body).append(pop);
   if (pop.showPopover) { pop.popover = "manual"; pop.showPopover(); }
@@ -41,7 +42,7 @@ export function helpButton(text) {
   b.textContent = "?";
   b.dataset.help = OPTION_HELP[text] || text;
   if(OPTION_HELP[text])b.dataset.helpId=text;
-  b.setAttribute("aria-label", "What is this?");
+  b.setAttribute("aria-label", tr("What is this?"));
   b.setAttribute("aria-expanded", "false");
   return b;
 }
@@ -56,7 +57,7 @@ document.addEventListener("keydown", (e) => {
 for (const b of document.querySelectorAll(".help")) {
   if(b.dataset.helpId)b.dataset.help=OPTION_HELP[b.dataset.helpId];
   const subject = b.previousElementSibling?.firstChild?.textContent?.trim();
-  if (!b.hasAttribute("aria-label")) b.setAttribute("aria-label", subject ? "Help: " + subject : "What is this?");
+  if (!b.hasAttribute("aria-label")) b.setAttribute("aria-label", subject ? tr("Help: ") + subject : tr("What is this?"));
   b.setAttribute("aria-expanded", "false");
 }
 addEventListener("resize", close);

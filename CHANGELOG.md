@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.20.0 (2026-12-23)
+
+The desktop app follows your system language on first launch. Open the globe beside Settings to choose among 61 language and region options. The phone keyboard has a separate searchable list of 90 layouts. Switching languages keeps the current pairing and saved profiles.
+
 ## 1.19.3 (2026-12-23)
 
 The packaged app check verifies the exact fields in both launch events. It rejects extra fields and visitor IDs on test machines.

@@ -23,6 +23,16 @@ static UINT taskbar_created;
 static ULONGLONG launching_until;
 static int activate_pending;
 
+// Fixed UI strings supplied by our parent. These never enter argv or the command dispatcher.
+static wchar_t labels[10][512];
+static const wchar_t *label(int index, const wchar_t *fallback) {
+    return labels[index][0] ? labels[index] : fallback;
+}
+static void update_tip(void) {
+    wchar_t text[600];
+    swprintf(text, 600, L"Controller+ · %ls", label(9, L"Phone input is running"));
+    lstrcpynW(tray.szTip, text, 128);
+}
 static void emit(const char *text) { puts(text); fflush(stdout); }
 static void balloon(const wchar_t *text) {
     tray.uFlags = NIF_INFO; tray.dwInfoFlags = NIIF_INFO;
@@ -107,8 +117,8 @@ static void open_studio(void) {
         emit("browser-failed"); DestroyWindow(tray_window); return;
     }
     if ((INT_PTR)ShellExecuteW(NULL, L"open", arguments[1], NULL, NULL, SW_SHOWNORMAL) <= 32)
-        balloon(L"The studio could not open. Install Microsoft Edge or Chrome, then choose Open Controller+ here.");
-    else balloon(L"The studio opened in your browser. Controller+ keeps running here. Choose Quit to stop phone input.");
+        balloon(label(0, L"The studio could not open. Install Microsoft Edge or Chrome, then choose Open Controller+ here."));
+    else balloon(label(1, L"The studio opened in your browser. Controller+ keeps running here. Choose Quit to stop phone input."));
     emit("browser-fallback");
 }
 static void copy_report(void) {
@@ -123,17 +133,17 @@ static void copy_report(void) {
         wchar_t *value = GlobalLock(memory);
         MultiByteToWideChar(CP_UTF8, 0, bytes, got, value, length); value[length] = 0; GlobalUnlock(memory);
         if (OpenClipboard(tray_window)) { EmptyClipboard(); if (SetClipboardData(CF_UNICODETEXT, memory)) memory = NULL; CloseClipboard(); }
-        if (memory) GlobalFree(memory); else balloon(L"Report copied. Paste it into an email to hello@controller.plus.");
+        if (memory) GlobalFree(memory); else balloon(label(2, L"Report copied. Paste it into an email to hello@controller.plus."));
     }
     free(bytes); emit("copied");
 }
 static void menu(void) {
     HMENU m = CreatePopupMenu(); POINT point; GetCursorPos(&point);
-    AppendMenuW(m, MF_STRING, 1, L"Open Controller+");
-    AppendMenuW(m, MF_STRING, 2, L"Install Xbox controller driver");
-    AppendMenuW(m, MF_STRING, 3, L"Check controller");
-    AppendMenuW(m, MF_STRING, 4, L"Copy a report");
-    AppendMenuW(m, MF_SEPARATOR, 0, NULL); AppendMenuW(m, MF_STRING, 5, L"Quit Controller+");
+    AppendMenuW(m, MF_STRING, 1, label(3, L"Open Controller+"));
+    AppendMenuW(m, MF_STRING, 2, label(4, L"Install Xbox controller driver"));
+    AppendMenuW(m, MF_STRING, 3, label(5, L"Check controller"));
+    AppendMenuW(m, MF_STRING, 4, label(6, L"Copy a report"));
+    AppendMenuW(m, MF_SEPARATOR, 0, NULL); AppendMenuW(m, MF_STRING, 5, label(7, L"Quit Controller+"));
     SetForegroundWindow(tray_window);
     int chosen = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, point.x, point.y, 0, tray_window, NULL);
     DestroyMenu(m);
@@ -157,6 +167,17 @@ static LRESULT CALLBACK procedure(HWND window, UINT message, WPARAM w, LPARAM l)
     return DefWindowProcW(window, message, w, l);
 }
 int wmain(int argc, wchar_t **argv) {
+    if (argc == 2 && !wcscmp(argv[1], L"--ui-languages")) {
+        // Ordered BCP 47 language names only. This path creates no window or tray.
+        WCHAR names[4096] = {0};
+        ULONG count = 0, length = 4096;
+        if (!GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &count, names, &length)) return 1;
+        for (const WCHAR *p = names; *p && count; p += wcslen(p) + 1, --count) {
+            if (wcslen(p) < 97 && wcsspn(p, L"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-") == wcslen(p))
+                printf("%ls\n", p);
+        }
+        return 0;
+    }
     if (argc == 3 && !wcscmp(argv[1], L"--allow-foreground"))
         return AllowSetForegroundWindow(wcstoul(argv[2], NULL, 10)) ? 0 : 1;
     if (argc < 5) return 2;
@@ -168,10 +189,15 @@ int wmain(int argc, wchar_t **argv) {
     if (!tray_window) return 3;
     tray.cbSize = sizeof(tray); tray.hWnd = tray_window; tray.uID = 1;
     tray.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP; tray.uCallbackMessage = WM_APP + 1; tray.hIcon = icon;
-    lstrcpyW(tray.szTip, L"Controller+ — phone input is running");
+    for (int i = 0; i < 10; i++) {
+        wchar_t key[48]; swprintf(key, 48, L"CONTROLLER_PLUS_TRAY_%d", i);
+        DWORD size = GetEnvironmentVariableW(key, labels[i], 512);
+        if (!size || size >= 512) labels[i][0] = 0;
+    }
+    update_tip();
     if (!Shell_NotifyIconW(NIM_ADD, &tray)) return 4;
     SetTimer(tray_window, 1, 500, NULL); emit("tray-ready"); open_studio();
-    balloon(L"Phone input keeps running when you close the studio. Right-click this icon to open it or quit.");
+    balloon(label(8, L"Phone input keeps running when you close the studio. Right-click this icon to open it or quit."));
     HANDLE input = GetStdHandle(STD_INPUT_HANDLE); char line[8192]; size_t used = 0;
     for (;;) {
         MSG message;
@@ -189,6 +215,11 @@ int wmain(int argc, wchar_t **argv) {
                 else if (!strcmp(line, "quit")) { emit("quit"); DestroyWindow(tray_window); }
                 else if (!strcmp(line, "copy")) copy_report();
                 else if (!strcmp(line, "report")) emit("report");
+                else if (!strncmp(line, "label ", 6) && line[6] >= '0' && line[6] <= '9' && line[7] == ' ') {
+                    int slot = line[6] - '0';
+                    if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, line + 8, -1, labels[slot], 512)) labels[slot][0] = 0;
+                    if (slot == 9) { update_tip(); tray.uFlags = NIF_TIP; Shell_NotifyIconW(NIM_MODIFY, &tray); }
+                }
                 else if (!strncmp(line, "message ", 8)) { wchar_t text[2048]; MultiByteToWideChar(CP_UTF8, 0, line + 8, -1, text, 2048); balloon(text); }
                 used = 0;
             } else if (used < sizeof(line) - 1) line[used++] = c;
