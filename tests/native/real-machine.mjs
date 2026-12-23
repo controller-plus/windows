@@ -103,6 +103,11 @@ async function controls(a,phase){
  let start=observed.length;a.input([0]);await until(()=>keyHeld(observed.slice(start),windows?32:57),'mapped Space press');a.input();await until(()=>keyEvent(observed.slice(start),windows?32:57,false),'mapped Space release');pass(phase+': phone Keys and mouse presses and releases Space');
  await a.action({action:'controller',playerId:a.id,kind:'trackpad'});await pause(150);start=observed.length;a.event('trackpad-touch',{fingers:1});a.event('pointer',{dx:37,dy:19});
  await until(()=>observed.slice(start).some(f=>windows?f.type==='pointer':f.type==='evdev'&&f.eventType===2&&f.code===0&&f.value===37),'trackpad pointer movement');a.event('trackpad-touch',{fingers:0});pass(phase+': phone trackpad moves native pointer');
+ // 21 steps of 8 finger points, down and to the right: 4.2 notches, 40 points each. The page follows the finger.
+ start=observed.length;a.event('trackpad-touch',{fingers:2});for(let i=0;i<21;i++){a.event('scroll',{dx:8*1.7/3,dy:8*1.7/3});await pause(8);}a.event('trackpad-touch',{fingers:0});
+ const turned=sideways=>observed.slice(start).reduce((sum,f)=>sum+(windows?f.type==='wheel'&&f.horizontal===sideways?f.delta/120:0:f.type==='evdev'&&f.eventType===2&&f.code===(sideways?6:8)?f.value:0),0);
+ const swiped=()=>Math.abs(turned(false)-4)<=.25&&Math.abs(turned(true)+4)<=.25;
+ await until(swiped,'a swipe turns the wheel by its length');await pause(300);assert(swiped(),'the wheel turned '+turned(false)+' up and '+turned(true)+' sideways');pass(phase+': a two-finger swipe scrolls by its length, up and sideways');
  await a.action({action:'controller',playerId:a.id,kind:'keyboard'});await until(()=>a.frames.some(f=>f.type==='view'&&f.view?.surface?.id==='desktop/keyboard'),'keyboard surface');await focus();start=observed.length;
  a.event('keyboard-input',{deleteBefore:0,text:'real'});a.event('keyboard-input',{deleteBefore:0,text:' phone'});
  await until(()=>observed.slice(start).some(f=>f.type==='text'&&f.value==='real phone'),'two queued live typing edits arrive');pass(phase+': two queued live typing edits reach focused OS window');
@@ -140,6 +145,21 @@ async function extendedKeys(){
   await until(()=>keyEvent(observed.slice(start),windows?13:28,false,windows?false:undefined),'main Enter remains held until release');pass('main Enter and keypad Enter have independent native holds');
   h.send({type:'system',action:'edit',delete:0,text:'',typingId:7001});h.send({type:'system',action:'tap',key:'Tab',typingId:7002});
   await until(()=>h.frames.some(f=>f.type==='typing-ack'&&f.typingId===7002),'typing acknowledgement');assert.deepEqual(h.frames.filter(f=>f.type==='typing-ack').map(f=>f.typingId),[7001,7002]);pass('helper acknowledges edit and tap in execution order');
+  if(windows){
+   await focus();start=observed.length;h.send({type:'system',action:'text',text:'one\n\ttwo'});
+   await until(()=>keyEvent(observed.slice(start),13,true)&&keyEvent(observed.slice(start),9,true)&&observed.slice(start).some(f=>f.type==='text'&&f.value==='one\r\n\ttwo'),'typed line break and tab');pass('a line break and a tab in typed text press Enter and Tab');
+   // How long a phone's press waits in the helper: commands at uneven moments, answered at once.
+   const answer=async frame=>{const from=h.frames.length,at=performance.now();h.send(frame);while(!h.frames.slice(from).some(f=>f.type==='front-app')){assert(performance.now()-at<5000,'the helper answers');await new Promise(r=>setImmediate(r));}return performance.now()-at;};
+   const waits=[];for(let i=0;i<150;i++){await pause(3+i*7%23);waits.push(await answer({type:'front-app'}));}
+   waits.sort((x,y)=>x-y);const middle=waits[75],slow=waits[142];console.log('helper answers: median '+middle.toFixed(2)+' ms, 95 of 100 within '+slow.toFixed(2)+' ms');
+   assert(middle<5,'a press waits '+middle.toFixed(1)+' ms in the helper');pass('a press waits '+middle.toFixed(1)+' ms in the helper (median of 150)');
+   // Opening an app: it opens, and the helper goes on with everybody's input meanwhile.
+   const running=()=>execFileSync('tasklist',['/FI','IMAGENAME eq winver.exe','/NH'],{encoding:'utf8',windowsHide:true}).includes('winver.exe');
+   assert(!running(),'winver is not open yet');h.send({type:'open',target:process.env.SystemRoot+'\\System32\\winver.exe'});const during=await answer({type:'front-app'});
+   await until(running,'the opened app runs');execFileSync('taskkill',['/IM','winver.exe','/F'],{windowsHide:true});
+   console.log('helper answers while an app opens: '+during.toFixed(2)+' ms');
+   assert(during<100,'the helper stood still for '+during.toFixed(0)+' ms while an app opened');pass('an app opens while the helper goes on (answer after '+during.toFixed(1)+' ms)');
+  }
  }finally{await stop(h.c);}
 }
 async function driver(a){

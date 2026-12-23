@@ -30,6 +30,10 @@ static LRESULT CALLBACK keyboard(int n,WPARAM w,LPARAM l){
  }
  return CallNextHookEx(hook,n,w,l);
 }
+static LRESULT CALLBACK wheel(int n,WPARAM w,LPARAM l){
+ if(n==HC_ACTION&&(w==WM_MOUSEWHEEL||w==WM_MOUSEHWHEEL))printf("{\"type\":\"wheel\",\"horizontal\":%s,\"delta\":%d}\n",w==WM_MOUSEHWHEEL?"true":"false",(int)(short)HIWORD(((MSLLHOOKSTRUCT*)l)->mouseData));
+ return CallNextHookEx(NULL,n,w,l);
+}
 static LRESULT CALLBACK handler(HWND h,UINT m,WPARAM w,LPARAM l){
  if(m==WM_APP){SetWindowTextW(edit,L"");printf("{\"type\":\"cleared\",\"focused\":%s}\n",focus_receiver()?"true":"false");return 0;}
  // The deck proof opens Windows overlays (snipping, Task view, search); Escape closes the one in front.
@@ -45,7 +49,7 @@ int main(void){
  WNDCLASSW cls={0};cls.lpfnWndProc=handler;cls.hInstance=instance;cls.lpszClassName=L"ControllerPlusNativeTest";RegisterClassW(&cls);
  window=CreateWindowW(cls.lpszClassName,L"Controller+ native input test",WS_OVERLAPPEDWINDOW|WS_VISIBLE,100,100,600,250,NULL,NULL,instance,NULL);
  edit=CreateWindowW(L"EDIT",L"",WS_CHILD|WS_VISIBLE|ES_MULTILINE,10,10,550,180,window,NULL,instance,NULL);
- SetForegroundWindow(window);SetFocus(edit);hook=SetWindowsHookExW(WH_KEYBOARD_LL,keyboard,instance,0);if(!hook)return 1;
+ SetForegroundWindow(window);SetFocus(edit);hook=SetWindowsHookExW(WH_KEYBOARD_LL,keyboard,instance,0);if(!hook||!SetWindowsHookExW(WH_MOUSE_LL,wheel,instance,0))return 1;
  CreateThread(NULL,0,commands,NULL,0,NULL);puts("{\"type\":\"ready\"}");
  POINT last={-1,-1};wchar_t previous[4096]=L"";BYTE keys[256]={0};XINPUT_STATE old[4]={0};int found[4]={0};
  for(;;){MSG msg;while(PeekMessageW(&msg,NULL,0,0,PM_REMOVE)){if(msg.message==WM_QUIT)return 0;TranslateMessage(&msg);DispatchMessageW(&msg);}

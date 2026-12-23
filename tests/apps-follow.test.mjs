@@ -60,3 +60,26 @@ test('Linux: a launcher gives its window class; pages follow it ignoring case, a
   assert(!followsApp({followApp: {mac: 'com.google.Chrome'}}, 'linux', 'Google-chrome'), 'another computer\'s field is not used');
   assert(followsApp({followApp: {mac: 'com.apple.Safari'}}, 'darwin', 'com.apple.Safari'));
 });
+
+// Where Linux keeps launchers, as each package system writes them: Flatpak exports links, snapd names
+// its files snap_app.desktop, and a launcher in the home folder stands for the system's.
+test('the app list has Flatpak and snap apps, and a launcher in the home folder replaces the system one', async (t) => {
+  const home = await fs.mkdtemp(path.join(os.tmpdir(), 'cp-apps-linux-'));
+  t.after(() => fs.rm(home, {recursive: true, force: true}));
+  const launcher = (name, more = '') => `[Desktop Entry]\nType=Application\nName=${name}\nExec=run %U\n${more}\n[Desktop Action new]\nName=New\n`;
+  const write = async (file, text) => { await fs.mkdir(path.dirname(path.join(home, file)), {recursive: true}); await fs.writeFile(path.join(home, file), text); };
+  await write('.local/share/applications/editor.desktop', launcher('My editor'));
+  await write('.local/share/applications/hidden.desktop', launcher('Hidden', 'NoDisplay=true'));
+  await write('system/applications/editor.desktop', launcher('Editor'));
+  await write('system/applications/hidden.desktop', launcher('System app you hid'));
+  await write('snapd/desktop/applications/firefox_firefox.desktop', launcher('Firefox', 'X-SnapInstanceName=firefox'));
+  await write('flatpak/app/com.discordapp.Discord.desktop', launcher('Discord', 'StartupWMClass=discord'));
+  const link = path.join(home, 'flatpak/exports/share/applications/com.discordapp.Discord.desktop');
+  await fs.mkdir(path.dirname(link), {recursive: true});
+  // Windows lets only administrators make links; the list is Linux's.
+  await fs.symlink('../../../app/com.discordapp.Discord.desktop', link).catch(() => fs.copyFile(path.join(home, 'flatpak/app/com.discordapp.Discord.desktop'), link));
+  const dirs = ['system', 'snapd/desktop', 'flatpak/exports/share', 'missing'].map(d => path.join(home, d));
+  const apps = (await installedApps({platform: 'linux', home, env: {XDG_DATA_DIRS: [...dirs, 'relative'].join(path.delimiter)}})).filter(a => a.value.startsWith(home));
+  assert.deepEqual(apps.map(a => [a.name, a.follow]), [['Discord', 'discord'], ['Firefox', 'firefox'], ['My editor', 'editor']]);
+  assert.equal(apps[0].value, link, 'the key opens the launcher Flatpak exports');
+});

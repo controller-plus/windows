@@ -19,6 +19,9 @@
 #include <shellapi.h>
 #include <xinput.h>
 
+#ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
+#define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 2
+#endif
 static ULONGLONG updated[8], system_updated;
 static int system_enabled;
 /* The high bit gives keypad Enter an independent physical hold slot. */
@@ -848,16 +851,38 @@ static void audio_command(const char *json) {
     }
     puts("}");
 }
+/* Windows can take seconds to open something, and as long as a permission question stays on screen.
+ * The gamepads and keys of every phone go on meanwhile, so each opening has its own thread. Only the
+ * main loop writes to the app: it reports a failure. */
+static volatile LONG open_failed;
+static DWORD WINAPI open_thread(void *target) {
+    HMODULE shell = LoadLibraryExW(L"shell32.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    HMODULE ole = LoadLibraryExW(L"ole32.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    HRESULT (WINAPI *initialize)(LPVOID, DWORD) = ole ? (void *)GetProcAddress(ole, "CoInitializeEx") : NULL;
+    void (WINAPI *uninitialize)(void) = ole ? (void *)GetProcAddress(ole, "CoUninitialize") : NULL;
+    BOOL (WINAPI *execute)(SHELLEXECUTEINFOW *) = shell ? (void *)GetProcAddress(shell, "ShellExecuteExW") : NULL;
+    int com = initialize && uninitialize && SUCCEEDED(initialize(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE));
+    /* NOASYNC: this thread ends right after, so Windows must have started the app by then. */
+    SHELLEXECUTEINFOW info = {0};
+    info.cbSize = sizeof(info); info.fMask = SEE_MASK_NOASYNC;
+    info.lpVerb = L"open"; info.lpFile = target; info.nShow = SW_SHOWNORMAL;
+    if (!execute || !execute(&info)) InterlockedExchange(&open_failed, 1);
+    if (com) uninitialize();
+    free(target);
+    return 0; /* Both libraries stay loaded: a shell extension may still be working. */
+}
+static void open_tick(void) {
+    if (InterlockedExchange(&open_failed, 0)) puts("{\"type\":\"error\",\"code\":\"open_failed\"}");
+}
 static void open_target(const char *json) {
     char target[8193]; wchar_t wide[4097];
     if (!string_value(json, "target", target, sizeof(target)) || !MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, target, -1, wide, 4097)) return;
     /* A target is a single file/app or an explicitly allowed URL, never command-line arguments. */
     if (strchr(target, ':') && !(strlen(target) > 2 && target[1] == ':' && (target[2] == '\\' || target[2] == '/')) && _strnicmp(target, "https://", 8) && _strnicmp(target, "http://", 7) && _strnicmp(target, "steam://", 8)) return;
-    HMODULE shell = LoadLibraryExW(L"shell32.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
-    if (!shell) return;
-    HINSTANCE (WINAPI *execute)(HWND, LPCWSTR, LPCWSTR, LPCWSTR, LPCWSTR, INT) = (void *)GetProcAddress(shell, "ShellExecuteW");
-    if (!execute || (INT_PTR)execute(NULL, L"open", wide, NULL, NULL, SW_SHOWNORMAL) <= 32) puts("{\"type\":\"error\",\"code\":\"open_failed\"}");
-    FreeLibrary(shell);
+    wchar_t *copy = _wcsdup(wide);
+    HANDLE thread = copy ? CreateThread(NULL, 0, open_thread, copy, 0, NULL) : NULL;
+    if (thread) CloseHandle(thread);
+    else { free(copy); InterlockedExchange(&open_failed, 1); }
 }
 static void front_app(int force) {
     static HWND previous; static DWORD previous_pid; static ULONGLONG checked;
@@ -965,10 +990,10 @@ static void handle(const char *json) {
             mouse_event_local(MOUSEEVENTF_MOVE, (LONG)bound(number(json, "x", 0), -200, 200),
                               (LONG)bound(number(json, "y", 0), -200, 200), 0);
         } else if (!strcmp(action, "scroll")) {
-            mouse_event_local(MOUSEEVENTF_WHEEL, 0, 0,
-                              (DWORD)(LONG)bound(number(json, "y", 0) * WHEEL_DELTA, -6000, 6000));
-            mouse_event_local(MOUSEEVENTF_HWHEEL, 0, 0,
-                              (DWORD)(LONG)bound(number(json, "x", 0) * WHEEL_DELTA, -6000, 6000));
+            LONG up = (LONG)floor(bound(number(json, "y", 0) * WHEEL_DELTA, -6000, 6000) + .5);
+            LONG right = (LONG)floor(bound(number(json, "x", 0) * WHEEL_DELTA, -6000, 6000) + .5);
+            if (up) mouse_event_local(MOUSEEVENTF_WHEEL, 0, 0, (DWORD)up);
+            if (right) mouse_event_local(MOUSEEVENTF_HWHEEL, 0, 0, (DWORD)right);
         } else if (!strcmp(action, "click")) {
             int button = (int)bound(number(json, "button", 0), 0, 2), down = json_boolean(json, "down");
             mouse[button] = down;
@@ -1002,6 +1027,13 @@ static void handle(const char *json) {
                         if (!was) key_event(VK_BACK,0);
                     }
                     for (int i = 0; i < n - 1; i++) {
+                        /* Enter and Tab as keys: browsers and chat apps ignore them as characters. */
+                        WORD typed = wide[i] == L'\n' ? VK_RETURN : wide[i] == L'\t' ? VK_TAB : 0;
+                        if (typed) {
+                            int was = held[typed]; key_event(typed, 1);
+                            if (!was) key_event(typed, 0);
+                            continue;
+                        }
                         INPUT pair[2] = {0};
                         for (int j=0;j<2;j++) {
                             pair[j].type=INPUT_KEYBOARD; pair[j].ki.wScan=wide[i];
@@ -1023,6 +1055,16 @@ static void handle(const char *json) {
     }
 }
 
+/* A short Sleep lasts up to 16 ms on current Windows, and a player feels that on every press. While
+ * messages arrive the loop waits one millisecond, with the precise timer of Windows 10 1803 or newer. */
+static void wait_for_messages(ULONGLONG last_message) {
+    static HANDLE timer; static int asked;
+    if (!asked) { asked = 1; timer = CreateWaitableTimerExW(NULL, NULL, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS); }
+    LARGE_INTEGER due; due.QuadPart = -10000; /* 1 ms, in steps of 100 ns */
+    if (timer && GetTickCount64() - last_message < 3000 && SetWaitableTimer(timer, &due, 0, NULL, NULL, FALSE))
+        WaitForSingleObject(timer, 16);
+    else Sleep(5);
+}
 int wmain(int argc, wchar_t **argv) {
     if (argc > 1 && !wcscmp(argv[1], L"--self-test")) {
         double axes[4] = {-1, 0, 1, 0.5}, buttons[16] = {1, 0, 1};
@@ -1044,11 +1086,13 @@ int wmain(int argc, wchar_t **argv) {
     char line[16385];
     size_t used = 0;
     int dropping = 0;
+    ULONGLONG last_message = 0;
     for (;;) {
         DWORD available = 0;
         if (!PeekNamedPipe(input, NULL, 0, NULL, &available, NULL))
             break;
         if (available) {
+            last_message = GetTickCount64();
             char chunk[2048];
             DWORD got = 0;
             if (!ReadFile(input, chunk, available < sizeof(chunk) ? available : sizeof(chunk), &got,
@@ -1069,8 +1113,9 @@ int wmain(int argc, wchar_t **argv) {
                     dropping = 1;
             }
         } else
-            Sleep(5);
+            wait_for_messages(last_message);
         sound_tick();
+        open_tick();
         front_app(0);
         ULONGLONG now = GetTickCount64();
         if (system_updated && now - system_updated > 1000) {

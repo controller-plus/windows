@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.21.1 (2026-12-23)
+
+- Buttons, sticks and the trackpad reach Windows within about a millisecond. Before, a press could wait 15.
+- The trackpad follows slow fingers, and two fingers scroll as far as they travel. Before, slow movements were lost and one swipe could run through a whole page.
+- Opening an app, a website or a file from a deck key no longer holds up the gamepads, even while Windows asks for permission.
+- **Type text** presses Enter at a line break and Tab at a tab. Messages with several lines arrive whole in chat apps and browsers.
+- With Hamachi, Radmin VPN or ZeroTier installed, the QR code names your Wi-Fi or Ethernet network. Phones then connect directly, so decks, the trackpad and the keyboard work.
+- The code people can type on a phone is back as soon as the computer wakes.
+- Quitting from the tray closes the studio and never another window.
+
 ## 1.21.0 (2026-12-23)
 
 The computer now shows every look a phone can wear, with new Camo, Metal and Mixes shelves. Pick Blue Camo, Solid Gold, Gunmetal, Cube Camo or 17 other new looks there and the phone changes with it. Before, a phone in one of these looks appeared in gray.

@@ -17,7 +17,7 @@ static HICON icon;
 static NOTIFYICONDATAW tray;
 static wchar_t **arguments;
 static int argument_count;
-static DWORD browser_pid, descendants[1024];
+static DWORD descendants[1024];
 static unsigned descendant_count;
 static UINT taskbar_created;
 static ULONGLONG launching_until;
@@ -52,36 +52,54 @@ static void append(wchar_t *out, const wchar_t *value) {
     }
     wcscat(out, L"\"");
 }
-static int ours(DWORD pid) {
-    for (unsigned i = 0; i < descendant_count; i++) if (descendants[i] == pid) return 1;
-    return 0;
+static int known(DWORD pid) {
+    for (unsigned i = 0; i < descendant_count; i++) if (descendants[i] == pid) return (int)i;
+    return -1;
+}
+static int is_studio(HWND window) {
+    DWORD pid = 0; GetWindowThreadProcessId(window, &pid);
+    wchar_t title[512] = L""; GetWindowTextW(window, title, 512);
+    return pid && known(pid) >= 0 && wcsstr(title, L"Controller+");
+}
+// Set again on every look: the browser puts the page's icon there when it has loaded. A window that
+// does not answer must not hold up the tray.
+static void set_icon(void) {
+    SendMessageTimeoutW(studio, WM_SETICON, ICON_BIG, (LPARAM)icon, SMTO_ABORTIFHUNG, 200, NULL);
+    SendMessageTimeoutW(studio, WM_SETICON, ICON_SMALL, (LPARAM)icon, SMTO_ABORTIFHUNG, 200, NULL);
 }
 static BOOL CALLBACK find_window(HWND window, LPARAM unused) {
     (void)unused;
-    DWORD pid; GetWindowThreadProcessId(window, &pid);
-    wchar_t title[512]; GetWindowTextW(window, title, 512);
-    if (ours(pid) && wcsstr(title, L"Controller+")) {
-        studio = window;
-        SendMessageW(window, WM_SETICON, ICON_BIG, (LPARAM)icon);
-        SendMessageW(window, WM_SETICON, ICON_SMALL, (LPARAM)icon);
-        return FALSE;
-    }
-    return TRUE;
+    if (!is_studio(window)) return TRUE;
+    studio = window; set_icon();
+    return FALSE;
 }
 static void locate(void) {
+    if (studio && is_studio(studio)) { set_icon(); return; }
     studio = NULL;
-    if (!browser_pid) return;
-    // Retain discovered child IDs, since Chromium's launcher may exit first.
+    if (!descendant_count) return;
     HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     if (snapshot != INVALID_HANDLE_VALUE) {
+        static unsigned char running[1024];
+        memset(running, 0, sizeof(running));
         for (int round = 0; round < 6; round++) {
             PROCESSENTRY32W entry = {.dwSize = sizeof(entry)};
             if (Process32FirstW(snapshot, &entry)) do {
-                if (ours(entry.th32ParentProcessID) && !ours(entry.th32ProcessID) && descendant_count < 1024)
-                    descendants[descendant_count++] = entry.th32ProcessID;
+                int i = known(entry.th32ProcessID);
+                if (i < 0 && known(entry.th32ParentProcessID) >= 0 && descendant_count < 1024) {
+                    i = (int)descendant_count; descendants[descendant_count++] = entry.th32ProcessID;
+                }
+                if (i >= 0) running[i] = 1;
             } while (Process32NextW(snapshot, &entry));
         }
         CloseHandle(snapshot);
+        // While the browser starts, keep ended processes: Chromium's launcher may exit before its
+        // window's process is found. Afterwards forget them. Windows gives their numbers to other
+        // programs, and quitting must close no window but the studio.
+        if (GetTickCount64() >= launching_until) {
+            unsigned kept = 0;
+            for (unsigned i = 0; i < descendant_count; i++) if (running[i]) descendants[kept++] = descendants[i];
+            descendant_count = kept;
+        }
     }
     EnumWindows(find_window, 0);
 }
@@ -105,8 +123,7 @@ static void open_studio(void) {
         }
         STARTUPINFOW start = {.cb = sizeof(start)}; PROCESS_INFORMATION process;
         if (CreateProcessW(arguments[i], command, NULL, NULL, FALSE, 0, NULL, NULL, &start, &process)) {
-            browser_pid = process.dwProcessId;
-            if (!ours(browser_pid) && descendant_count < 1024) descendants[descendant_count++] = browser_pid;
+            if (known(process.dwProcessId) < 0 && descendant_count < 1024) descendants[descendant_count++] = process.dwProcessId;
             launching_until = GetTickCount64() + 20000;
             CloseHandle(process.hThread); CloseHandle(process.hProcess); emit("opened"); return;
         }

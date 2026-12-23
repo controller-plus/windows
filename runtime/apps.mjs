@@ -90,16 +90,26 @@ async function windowsApps({ env }) {
 }
 
 async function linuxApps({ home, env }) {
-  const roots = [path.join(env.XDG_DATA_HOME || path.join(home, ".local/share"), "applications"), "/usr/local/share/applications", "/usr/share/applications", "/var/lib/flatpak/exports/share/applications", path.join(home, ".local/share/flatpak/exports/share/applications")];
-  const apps = [];
-  for (const root of roots) for (const file of await list(root, 1, (e) => e.isFile() && e.name.endsWith(".desktop"))) {
+  // The session's own list of folders, and the usual ones: a service may start without that list.
+  // Snap apps, Ubuntu's Firefox among them, have a folder of their own.
+  const session = String(env.XDG_DATA_DIRS || "").split(path.delimiter).filter((d) => path.isAbsolute(d)).map((d) => path.join(d, "applications"));
+  const roots = [...new Set([path.join(env.XDG_DATA_HOME || path.join(home, ".local/share"), "applications"), ...session, "/usr/local/share/applications", "/usr/share/applications", "/var/lib/flatpak/exports/share/applications", path.join(home, ".local/share/flatpak/exports/share/applications"), "/var/lib/snapd/desktop/applications"])];
+  const apps = [], launchers = new Set();
+  // Flatpak's launchers are links to the app's own file.
+  for (const root of roots) for (const file of await list(root, 1, (e) => (e.isFile() || e.isSymbolicLink()) && e.name.endsWith(".desktop"))) {
+    // As in the desktop's own menu, the first folder's launcher stands for that app (a person's
+    // copy in the home folder replaces or hides the system's).
+    if (launchers.has(path.basename(file))) continue;
+    launchers.add(path.basename(file));
     const text = await fs.readFile(file, "utf8").catch(() => "");
     const entry = text.split(/\n\[/)[0];
     const field = (k) => entry.match(new RegExp("^" + k + "=(.*)$", "m"))?.[1]?.trim() || "";
     if (field("Type") !== "Application" || /^true$/i.test(field("NoDisplay")) || /^true$/i.test(field("Hidden")) || !field("Exec")) continue;
     // The window class Linux reports while the app is in front: the launcher's StartupWMClass, else
     // its desktop file name (the convention GNOME and most toolkits follow, compared ignoring case).
-    const follow = (field("StartupWMClass") || path.basename(file, ".desktop")).replace(/[^\w.+-]/g, "").slice(0, 128);
+    // A snap's file is named snap_app.desktop.
+    const name = path.basename(file, ".desktop"), own = field("X-SnapInstanceName") ? name.split("_").at(-1) : name;
+    const follow = (field("StartupWMClass") || own).replace(/[^\w.+-]/g, "").slice(0, 128);
     apps.push({ id: idOf(file), name: clean(field("Name")) || path.basename(file, ".desktop"), value: file, follow, icon: "" });
   }
   return apps;
