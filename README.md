@@ -14,7 +14,7 @@ Choose a phone on the left. Pick its profile on the right. For a local multiplay
 
 ![Four phones in separate seats, with the selected controller and its Gamepad profile](docs/images/studio-players.png)
 
-The QR in this picture opens the [downloads page](https://controller.plus/downloads). Scan the one in your own desktop app to connect.
+The QR codes in these pictures open the [downloads page](https://controller.plus/downloads). Scan the one in your own desktop app to connect.
 
 ## Connect and play
 
@@ -25,6 +25,12 @@ The QR in this picture opens the [downloads page](https://controller.plus/downlo
 | **Skip the driver** | Choose a game keys profile, then map the controls to the keys your game uses. Test a press in the desktop app before switching to your game. |
 
 A phone browser can join without installing the mobile app. For desktop typing, a trackpad or a button deck, use the native phone app and approve the controls on the computer.
+
+## Choose its look from the computer
+
+Click a look and the phone changes with it. The first seven are free. Camo, Metal, Mixes and the rest come with Pro on the phone, and a phone without Pro tries each one for a few seconds.
+
+![Mira’s iPhone in Cube Camo, chosen from the Mixes shelf under its picture](docs/images/studio-looks.png)
 
 ## After the game
 

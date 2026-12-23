@@ -70,6 +70,10 @@ Game keys work with phone browsers after the owner gives the phone a profile wit
 
 ## Phone settings and Swap A/B
 
+![Mira’s iPhone in Cube Camo, chosen from the Mixes shelf under its picture](images/studio-looks.png)
+
+Choose the phone's look under its picture. The shelves are the phone's own: Free, Camo, Metal, Mixes, Throwback, Pop, Pastel, Materials, See-through and Alive. **Mix and match** combines the parts of several looks, and **My looks** holds the ones saved on the phone. Free looks apply at once. A phone without Pro tries a paid look for a few seconds.
+
 A phone's page shows that phone's own settings as picture tiles, as the phone describes them: mode, layout, finish, labels, button sound and haptics, game rumble and game sounds (and, in the apps, the wheel and flight settings). A change shows on the phone at once, and the phone keeps it. The browser controller and the apps from 1.0.0 report their settings; for older apps, the button says to update. **Swap A/B** makes the bottom button B for games, and the phone prints B on it (when its labels follow the game; a player's own label choice wins).
 
 ## Deck mode, trackpad and keyboard
