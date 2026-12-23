@@ -194,6 +194,8 @@ function syncFirstMinuteDismissal(p){
  if(header&&p.connected&&p.approved&&p.firstPressAt!=null&&!header.querySelector('.play-again'))
   header.insertBefore(button(tr('Play now'),safely(()=>action({action:'play-now-open',playerId:p.id})),'btn light small play-again'),header.lastChild);
 }
+// The lines around the picture (what to press, the offered race) change its size. Its tags follow at once.
+const fitPicture=()=>stageMap?.fit?.();
 function firstMinute(p,hero,strip,normal){
  hero.dataset.firstPress=String(p.firstPressAt??'');
  clearTimeout(firstMinuteTimer);
@@ -204,7 +206,7 @@ function firstMinute(p,hero,strip,normal){
  if(remaining>0){
   lcd.textContent=tr('IT WORKS. PLAYER {0} IS READY.',p.id.replace('p',''));
   if(!celebrated.has(stamp)){hero.classList.add('first-press');celebrated.add(stamp);}
-  firstMinuteTimer=setTimeout(()=>{if(lcd.isConnected)lcd.textContent=normal;hero.classList.remove('first-press');},remaining);
+  firstMinuteTimer=setTimeout(()=>{if(lcd.isConnected)lcd.textContent=normal;hero.classList.remove('first-press');fitPicture();},remaining);
  }
  // The offer sits under the phone's name, seen without scrolling, and hides nothing: every control stays usable.
  if(p.firstMinuteDismissed||p.inputProblem||document.querySelector('.play-offer'))return;
@@ -252,7 +254,7 @@ function renderStage(){
   renderCodes(p);
   const hero=document.querySelector('.hero');
   if(hero&&hero.dataset.firstPress!==String(p.firstPressAt??''))firstMinute(p,hero,hero.querySelector('.hero-strip'),lcdText());
-  stageOverdue=false;syncFirstMinuteDismissal(p);return;
+  stageOverdue=false;syncFirstMinuteDismissal(p);fitPicture();return;
  }
  // The phones (state) and the profiles they use (desktop-status) come as two frames of one revision.
  // A page drawn between them would show the profile as it was before the change for a moment, and
@@ -342,7 +344,7 @@ function renderStage(){
  if(!p.settings?.length)lookRow.append(el('p',{className:'settings-note',textContent:p.connected?tr('Open the Controller+ app on this phone to choose its finish from here.'):tr('Its finish can be chosen when this phone is here.')}));
  pageSettings({host:settingsHost,phone:p,look:studioLook.fields,profile:mode==='gamepad'?profile:null,save,backend,stops:settingStops,preview:mount,setPhone:(id,value)=>action({action:'phone-settings',playerId:p.id,set:{[id]:value}})});
  art.addEventListener('click',e=>{if(e.target.closest('.deck-hit')&&p.approved&&!p.remembered)dismissFirstMinute(p);},{capture:true});
- firstMinute(p,hero,strip,lcdText());
+ firstMinute(p,hero,strip,lcdText());fitPicture();
  // The page keeps its place, except when a problem has just appeared: the page goes up to it,
  // because it says why this phone stopped working and what to do.
  const problem=notices.childElementCount?p.inputProblem?.code||'notice':'',top=pageScroll.get(p.id);

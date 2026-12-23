@@ -1,8 +1,12 @@
 # Changelog
 
+## 1.21.2 (2026-12-24)
+
+- In the controller picture, the labels beside the buttons stay in place when the page changes. Before, they jumped for a moment.
+
 ## 1.21.1 (2026-12-23)
 
-- Buttons, sticks and the trackpad reach Windows within about a millisecond. Before, a press could wait 15.
+- Buttons, sticks and the trackpad reach Windows within about two milliseconds. Before, a press could wait 15.
 - The trackpad follows slow fingers, and two fingers scroll as far as they travel. Before, slow movements were lost and one swipe could run through a whole page.
 - Opening an app, a website or a file from a deck key no longer holds up the gamepads, even while Windows asks for permission.
 - **Type text** presses Enter at a line break and Tab at a tab. Messages with several lines arrive whole in chat apps and browsers.
