@@ -126,6 +126,9 @@ test('the page fits the window it opens in, before access is allowed and for a p
     assert(waiting.page <= 0 && (looks ? waiting.panel <= 0 : waiting.more === waiting.panel > 4), 'nothing has to be scrolled to: ' + JSON.stringify(waiting)); assert(waiting.inside, 'Allow access stands beside the name of its mode'); assert.equal(waiting.note, !looks);
     capabilities(true); await page.waitForFunction(() => !document.querySelector('.mode-fix')); await pause(200);
     const allowed = await look(); assert(allowed.page <= 0 && allowed.panel === waiting.panel, JSON.stringify(allowed)); assert.equal(allowed.bar, waiting.bar, 'allowing access moves nothing');
+    // The phone leaves: the line over the picture says so, and the page keeps its size.
+    p.ws.terminate(); await page.waitForFunction(() => /Reconnect this phone/.test(document.querySelector('.hero-hint')?.textContent || '')); await pause(200);
+    assert((await look()).page <= 0, 'nothing has to be scrolled to after a phone has left'); assert.equal(await page.$eval('.stage-notices', e => e.childElementCount), 0);
     await page.close();
   });
 });

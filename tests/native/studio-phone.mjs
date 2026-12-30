@@ -16,7 +16,7 @@ export async function proveStudio({a,observed,root,pass,until,windows,recording=
   }
   throw new Error('Timed out: '+label);
  };
- const launch=()=>puppeteer.launch({executablePath:process.env.CHROME_PATH,headless:true,pipe:true,args:['--no-first-run','--disable-background-networking','--disable-component-update','--disable-sync','--disable-gpu']});
+ const launch=()=>puppeteer.launch({executablePath:process.env.CHROME_PATH,headless:true,pipe:true,args:['--no-first-run','--disable-background-networking','--disable-component-update','--disable-sync','--disable-gpu','--use-mock-keychain','--password-store=basic']});
  const browser=await launch();let phoneBrowser;
  const errors=[],blocked=[],shots=[];let studio,phone,stage='launch';const step=name=>{stage=name;console.log('STUDIO '+name);};
  try {
@@ -79,20 +79,23 @@ export async function proveStudio({a,observed,root,pass,until,windows,recording=
   await studio.screenshot({path:path.join(root,'packaged-offline-bumper.png')});
   await studio.keyboard.press('Escape');await studio.waitForSelector('#play-now[hidden]');
   pass((recording?'Source':'Packaged')+' Bumper Circuit runs offline and returns to setup');
-  // One page per phone: keys are a profile of the Controller. Load Arrows and Space from the
-  // profile list (no mode switch), press, then load the Gamepad starter again.
+  // One page per phone: Keys and mouse stands beside Gamepad, and the profile's line opens its list.
+  // Load Arrows and Space there, press, then make the phone a gamepad again.
   const reach=async selector=>{await studio.waitForSelector(selector);await studio.$eval(selector,e=>e.scrollIntoView({block:'center'}));await studio.locator(selector).click();};
   const loaded=id=>studio.waitForFunction(id=>document.querySelector('.cartridge.in .cartridge-load')?.dataset.profile===id,{},id);
   step('load Arrows and Space');await studio.locator('[data-phone="'+p.id+'"]').click();
-  assert.equal(await studio.$eval('.cartridge-load[data-profile=arrows]',e=>e.disabled),false,'keys stay available while gamepads are active');
-  await reach('.cartridge-load[data-profile=arrows]');await loaded('arrows');
+  assert.equal(await studio.$eval('.input-key[data-input=keys]',e=>e.disabled),false,'keys stay available while gamepads are active');
+  const sends=async kind=>{await reach('.input-key[data-input='+kind+']');await studio.waitForFunction(kind=>document.querySelector('.input-key.on')?.dataset.input===kind,{},kind);};
+  await sends('keys');
+  if(await studio.$eval('.cartridge.in .cartridge-load',e=>e.dataset.profile)!=='arrows'){await reach('.pick[data-pick=profile] > summary');await reach('.cartridge-load[data-profile=arrows]');}
+  await loaded('arrows');
   await until(async()=>(await a.status()).backend.systemEnabled,'a key profile turns on key output');
   const keyControl=await phone.evaluate(()=>window.controllerPlusTest.controls().find(c=>c.id==='face.south'));
   assert(keyControl);const keyStart=observed.length;
   let keyPress=-1;
   try{await pressUntil(phone,keyControl.center,()=>{keyPress=observed.findIndex((f,i)=>i>=keyStart&&(recording?f.type==='system'&&f.action==='key'&&f.key==='Space'&&f.down:windows?f.type==='key'&&f.vk===32&&f.down:f.type==='evdev'&&f.eventType===1&&f.code===57&&f.value===1));return keyPress>=0;},'SDK phone presses Space through the profile loaded in the studio');}finally{await phone.mouse.up();}
   await until(()=>observed.slice(keyPress+1).some(f=>recording?f.type==='system'&&f.action==='key'&&f.key==='Space'&&!f.down:windows?f.type==='key'&&f.vk===32&&!f.down:f.type==='evdev'&&f.eventType===1&&f.code===57&&f.value===0),'SDK phone releases Space');
-  step('load Gamepad again');await reach('.cartridge-load[data-profile=gamepad]');await loaded('gamepad');
+  step('load Gamepad again');await sends('pad');await loaded('gamepad');
   await studio.waitForFunction(()=>document.querySelector('#stage-phone').dataset.mode==='gamepad');
   pass('studio loads Arrows and Space onto the phone, which sends '+(recording?'recorded':'real')+' Space, and loads the Gamepad starter back');
 

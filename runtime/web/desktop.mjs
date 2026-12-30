@@ -123,7 +123,7 @@ function status(){$('storage-warning').textContent=(studio.warnings||[]).join(' 
  // The phone's hint for a gamepad this computer cannot make points at the computer ("Choose keys there"); here it says where.
  $('backend-code').hidden=!code;$('backend-code').textContent=code?.code||'';$('backend-code').className='code-chip '+(code?.level||'');$('status-details').hidden=!problem&&!stopped;
  const check=!problem&&document.body.classList.contains('first-open')?computerCheck(backend):null,needs=check&&['access','driver'].includes(check.code);
- const text=problem?.text || (stopped?tr('Computer input stopped. Reopen Controller+.'):starting?tr('Starting computer input…'):needs?(check.code==='access'?tr('Needs Accessibility access'):tr('Needs the gamepad driver')):tr('Ready'));$('backend-name').textContent=text;$('backend-status').textContent=problem?.code==='gamepad'?tr('Use Arrows and Space, or choose keys for its buttons on its page.'):problem?.hint || '';$('lamp').classList.toggle('ready',!problem&&!stopped&&!starting&&!needs);$('backend-help').dataset.help=OPTION_HELP.status;
+ const gone=problem?.code==='disconnected',text=gone?tr('Reconnect this phone, then try again.'):problem?.text || (stopped?tr('Computer input stopped. Reopen Controller+.'):starting?tr('Starting computer input…'):needs?(check.code==='access'?tr('Needs Accessibility access'):tr('Needs the gamepad driver')):tr('Ready'));$('backend-name').textContent=text;$('backend-status').textContent=problem?.code==='gamepad'?tr('Use Arrows and Space, or choose keys for its buttons on its page.'):gone?'':problem?.hint || '';$('lamp').classList.toggle('ready',!problem&&!stopped&&!starting&&!needs);$('backend-help').dataset.help=OPTION_HELP.status;
  $('install-driver').hidden=backend.os!=='Windows'||backend.vigemBus!=='missing';$('install-driver').disabled=['installing','restart-required'].includes(backend.driverInstall);
  if(backend.os==='Windows'){const message=({installing:tr('Installing the bundled Xbox controller driver. Approve the Windows administrator prompt.'), 'restart-required':tr('Restart Windows to finish driver setup. Keys and mouse works until then.'),failed:backend.driverMessage||tr('Driver setup could not finish. Try again.')})[backend.driverInstall];if(message)$('backend-status').textContent=message;$('install-driver').textContent=backend.driverInstall==='installing'?tr('Installing…'):tr('Install Xbox controller driver');}
  document.querySelector('.status-card').classList.toggle('has-details',!!$('backend-status').textContent||!$('install-driver').hidden);
@@ -287,8 +287,9 @@ function renderStage(){
  header.append(remove);
  // 2. Phone controls.
  const what=el('section',{className:'page-section page-what'},el('h2',{className:'page-label',textContent:tr('Phone controls')}),modeBar(p));
- // 3. The live picture, with a tag on every control.
- const hero=el('section',{className:'hero'}),strip=el('div',{className:'hero-strip'},el('span',{className:'lcdbar',textContent:lcdText()}),el('span',{className:'hero-hint',textContent:mode==='deck'?tr('Click a key to change it. Drag keys to move them.'):mode==='gamepad'?tr('Press buttons on your phone to test them. Click one here to change what it does.'):tr('Use your phone to try the controls.')}));
+ // 3. The live picture, with a tag on every control. A phone that has left says so in the same line.
+ const gone=p.inputProblem?.code==='disconnected';
+ const hero=el('section',{className:'hero'}),strip=el('div',{className:'hero-strip'},el('span',{className:'lcdbar',textContent:lcdText()}),el('span',{className:'hero-hint',textContent:gone?tr('Reconnect this phone, then try again.'):mode==='deck'?tr('Click a key to change it. Drag keys to move them.'):mode==='gamepad'?tr('Press buttons on your phone to test them. Click one here to change what it does.'):tr('Use your phone to try the controls.')}));
  const art=el('div',{className:'hero-controller'});hero.append(strip,art);
  // The picture stays in view while the rest of the page scrolls under it.
  const picture=el('div',{className:'page-picture'},hero);
@@ -305,7 +306,7 @@ function renderStage(){
  const off=mode==='gamepad'?padOff(p):null;
  const side=profileSide({p,mode,profile,profiles:profilesFor(mode).filter(q=>mode!=='gamepad'||!profile||q.id===profile.id||usesPad(q)===usesPad(profile)),phones:allPhones().map(q=>({...q,profileId:profileOf(q)?.id})),action,identity:identity(p),modeName:modeName(mode),tag,os:backend.os,padOff:off,currentProfile:()=>profileOf(allPhones().find(q=>q.id===p.id)||p,mode),offer:text=>offer(p,text),selectProfile:id=>selectProfile(p,mode,id)});
  if(p.approved===false)notices.append(el('div',{className:'row-note waiting'},el('b',{textContent:tr('{0} wants to join',p.name)}),button(tr('Review phone'),()=>joinPrompt.open(p.id))));
- if(p.remembered)notices.append(el('span',{textContent:tr('These choices will be here when {0} returns.',p.name)}));else notices.append(...permissionGuide(p,backend,{el,action:body=>action(body).catch(()=>{}),request,fix:off?.fix,help:off?helpButton(off.help):null}));
+ if(p.remembered)notices.append(el('span',{textContent:tr('These choices will be here when {0} returns.',p.name)}));else if(!gone)notices.append(...permissionGuide(p,backend,{el,action:body=>action(body).catch(()=>{}),request,fix:off?.fix,help:off?helpButton(off.help):null}));
  // A deck's keys come first under its picture; its finish follows.
  const inputRow=mode==='gamepad'?inputModeRow(p,profile,edit=>save(edit)):null;
  // Beside the picture: what games get and the profile, or, once a button is clicked, that button.
