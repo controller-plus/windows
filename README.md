@@ -10,7 +10,7 @@ Give a friend a controller for your next PC game. Scan the code in the Windows a
 
 ## One phone per player
 
-Choose a phone on the left. Pick its profile on the right. For a local multiplayer game that accepts several gamepads, each friend can use a separate phone.
+Choose a phone on the left. Pick its profile beside the picture. For a local multiplayer game that accepts several gamepads, each friend can use a separate phone.
 
 ![Four phones in separate seats, with the selected controller and its Gamepad profile](docs/images/studio-players.png)
 
@@ -30,7 +30,7 @@ A phone browser can join without installing the mobile app. For desktop typing, 
 
 Click a look and the phone changes with it. The first seven are free. Camo, Metal, Mixes and the rest come with Pro on the phone, and a phone without Pro tries each one for a few seconds.
 
-![Mira’s iPhone in Cube Camo, chosen from the Mixes shelf under its picture](docs/images/studio-looks.png)
+![Mira’s iPhone in Cube Camo, chosen from the row of looks under its picture](docs/images/studio-looks.png)
 
 ## After the game
 
