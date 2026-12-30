@@ -370,7 +370,7 @@ function renderStage(){
  const studioLook=createLookStudio({phone:p,side:lookRow,pro,preview:mount,set:(id,value)=>action({action:'phone-settings',playerId:p.id,set:typeof id==='object'?id:{[id]:value}}),offer:(text,source)=>offer(p,text,source),
   onChoose:id=>{if(id==='layout'&&mode==='gamepad'&&profile?.parts)save(c=>{delete c.parts;delete c.extras;}).catch(()=>{});}});
  const settingStops=[];stopLook=()=>{studioLook.stop();for(const stop of settingStops)stop?.();};
- const noLooks=p.settings?.length?'':el('p',{className:'settings-note',textContent:p.connected?tr('Open the Controller+ app on this phone to choose its finish from here.'):tr('Its finish can be chosen when this phone is here.')});
+ const noLooks=p.settings?.length?'':el('p',{className:'settings-note',textContent:!p.connected?tr('Its finish can be chosen when this phone is here.'):p.inApp?tr('Waiting for permission'):tr('Open the Controller+ app on this phone to choose its finish from here.')});
  if(noLooks&&mode==='deck')lookRow.append(noLooks);
  pageSettings({host:settingsHost,phone:p,look:studioLook.fields,profile:mode==='gamepad'?profile:null,controller:mode==='gamepad',save,backend,stops:settingStops,preview:mount,setPhone:(id,value)=>action({action:'phone-settings',playerId:p.id,set:{[id]:value}})});
  for(const f of settingsHost.querySelectorAll('.inspector-field'))compactField(f);
@@ -378,7 +378,8 @@ function renderStage(){
  choices.append(...settingsHost.querySelector('.settings-structure').childNodes);
  const feel=settingsHost.querySelector('.settings-feel');
  if(mode==='deck'){choices.append(...feel?.childNodes||[]);choices.before(lookPick);}
- else if(feel?.childElementCount)feel.prepend(el('div',{className:'card-head'},el('h2',{className:'card-title',textContent:tr('Sound and feel')}),settingsHost.querySelector(':scope>.settings-note')||''));
+ else if(!feel?.childElementCount)settings.remove();
+ else feel.prepend(el('div',{className:'card-head'},el('h2',{className:'card-title',textContent:tr('Sound and feel')}),settingsHost.querySelector(':scope>.settings-note')||''));
  if(mode!=='deck')lookRow.before(el('div',{className:'card-head'},el('h2',{className:'card-title'},el('span',{textContent:tr('Look')}),helpButton('finish')),noLooks));
  const ready=lookRow.querySelector('.shelf-chip[data-shelf=free]');if(ready)ready.textContent=tr('Ready-made');
  const toChosen=()=>{const on=lookRow.querySelector('.finish-tile.on'),row=lookRow.querySelector('.finish-gallery');if(!on||!row)return;if(lookPick)on.scrollIntoView({block:'center'});else row.scrollLeft=Math.max(0,on.offsetLeft-row.offsetLeft-140);};
