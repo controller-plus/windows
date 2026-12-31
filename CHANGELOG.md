@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.23.0 (2026-12-31)
+
+- **Windows sets itself up.** The first time you open Controller+, Windows asks once whether it may make changes. After **Yes** the gamepad driver is there and your phone gets through the firewall. Before, there were three steps: a firewall question over the code, a button to install the driver, and another approval.
+- **Works without a taskbar.** On a handheld in full screen mode, or while Windows was still starting, Controller+ closed without a word. Now it runs there too, and closing its window quits it.
+- `controller-plus.exe --setup` prepares a PC without showing a window, for stores and administrators. [How it works](docs/windows-release.md).
+- **Calm on small PCs.** While a phone was asking to join, a pulsing light behind the question kept a whole processor busy. It now uses next to nothing, and the question has a clear yellow edge.
+
 ## 1.22.6 (2026-12-31)
 
 - **The page answers a click at once.** Going from Controller to Trackpad, Keyboard or Button deck and back could take a second or two on a busy computer. Every picture is now drawn once and kept, so the page follows your click.

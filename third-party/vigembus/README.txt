@@ -18,10 +18,11 @@ executed on the Mac.
 Evidence: the real machine workflow run on source cbc5c92, summarized in
 docs/windows-release.md.
 
-The owner can launch this installer from the studio or Windows tray. Windows
-asks once for administrator approval; setup then runs quietly and retains its
-log. A restart is requested only if the installer requires one. Nothing installs
-it without that owner action.
+Controller+ runs this installer once, on a PC without a gamepad driver: on the
+first start after one administrator approval, or when Steam installs the app.
+The studio and the Windows tray offer it as well. It runs quietly. A restart is
+requested only if the installer requires one. A driver that is there already is
+never replaced.
 ViGEmBus is archived upstream; this package uses its final published release.
 
 Maintenance and retirement

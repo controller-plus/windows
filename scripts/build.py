@@ -61,7 +61,7 @@ elif FAMILY=='linux':
  arch='aarch64' if target.endswith('arm64') else 'x86_64';run(['zig','cc','-target',arch+'-linux-musl','-O2','-Wall','-Wextra',ROOT/'src/input_helper.c','-o',helper])
 else:run(['zig','cc','-target','x86_64-windows-gnu','-std=c11','-O2','-Wall','-Wextra','-municode','-I',ROOT/'third-party/vigemclient/include',ROOT/'src/input_helper.c','-luser32','-lsetupapi','-o',helper])
 shell=build/'windows-shell.exe'
-run(['zig','cc','-target','x86_64-windows-gnu','-std=c11','-O2','-Wall','-Wextra','-municode',ROOT/'src/windows_shell.c','-luser32','-lshell32','-o',shell])
+run(['zig','cc','-target','x86_64-windows-gnu','-std=c11','-O2','-Wall','-Wextra','-municode',ROOT/'src/windows_shell.c','-luser32','-lshell32','-lole32','-o',shell])
 # Sign nested executables BEFORE hashing/embedding them. The final SEA executable
 # is signed after resource editing. See docs/windows-release.md.
 sign_script=os.environ.get('CONTROLLER_PLUS_SIGN_SCRIPT')
@@ -122,7 +122,7 @@ for folder in [ROOT/'runtime/games',ROOT/'runtime/sdk/vendor',ROOT/'runtime/sdk/
 sdk_license=ROOT/'runtime/sdk/LICENSE.md'
 if sdk_license.exists():notices.append('Included Controller+ SDK terms\n'+sdk_license.read_text(encoding="utf-8"))
 (dist/'THIRD-PARTY-NOTICES.txt').write_text('\n\n'.join(notices),encoding='utf-8')
-(dist/'README.txt').write_text('Controller+ for Windows\n\nExtract the ZIP, then double-click controller-plus.exe. Scan the QR with your phone.\nNo separate runtime is needed. Allow your phone in the studio.\n\nFor Xbox controller input, choose Install Xbox controller driver in the studio and\napprove the Windows administrator prompt. Setup runs without another wizard. The\nsigned ViGEmBus installer is bundled; no driver download is needed. Keys and the\nmouse work while the driver is not installed. Restart Windows only if setup asks.\n\nController+ opens in its own Edge window, with Chrome and the default browser\nas fallbacks. Closing the studio keeps phone input running. Right-click the\nController+ tray icon to reopen it, Check controller, Copy a report, or Quit.\n\nThis build is unsigned unless signed by its distributor. Windows may show an\nunknown publisher warning. The driver licence is in THIRD-PARTY-NOTICES.txt.\n',encoding='utf-8')
+(dist/'README.txt').write_text('Controller+ for Windows\n\nExtract the ZIP, then double-click controller-plus.exe. Scan the QR with your phone.\nNo separate runtime is needed. Allow your phone in the studio.\n\nThe first time, Windows asks once whether Controller+ may make changes. Choose Yes.\nThat installs the gamepad driver and lets your phone through the Windows firewall.\nThe signed ViGEmBus installer is bundled; nothing is downloaded. Keys and the mouse\nalso work without the driver. Restart Windows only if Controller+ asks for it.\n\nController+ opens in its own Edge window, with Chrome and the default browser\nas fallbacks. Closing the studio keeps phone input running. Right-click the\nController+ tray icon to reopen it, Check controller, Copy a report, or Quit.\n\nThis build is unsigned unless signed by its distributor. Windows may show an\nunknown publisher warning. The driver licence is in THIRD-PARTY-NOTICES.txt.\n',encoding='utf-8')
 # The driver's licence travels inside THIRD-PARTY-NOTICES.txt (collected from third-party/ above),
 # never as a loose file: the 1.9.0 updater refuses a download holding a file it does not know.
 (dist/'ViGEmBus-LICENSE.txt').unlink(missing_ok=True)

@@ -225,6 +225,7 @@ export function createCompanion({
     liveTimer.unref();
   }
   let installingDriver = false;
+  const doors = [];
   let remoteCtl = null, joinCodeCtl = null;
   // Saying what is happening (diagnostics.mjs): a log of connection steps for Connection details
   // and Report a problem. The watcher writes what changed each time the studio's state is sent,
@@ -2505,31 +2506,12 @@ export function createCompanion({
               return json(res, 409, { error: "driver_install_in_progress" });
             if (backend.os !== "Windows" || backend.vigemBus !== "missing")
               return json(res, 409, { error: "driver_install_not_needed" });
-            installingDriver = true;
-            backend.driverInstall = "installing";
-            backend.driverMessage = undefined;
-            backend.driverExitCode = undefined;
-            connectionLog.add("", "Installing the bundled Xbox controller driver.");
-            broadcast();
-            try {
-              const result = await installDriver();
-              backend.driverInstall = result.restartRequired ? "restart-required" : "finished";
-              backend.driverExitCode = Number.isSafeInteger(result.exitCode) ? result.exitCode : undefined;
-              connectionLog.add("", result.restartRequired ? "The Xbox controller driver is installed. Windows needs a restart to finish." : "The Xbox controller driver is installed.");
-            } catch (error) {
-              backend.driverInstall = "failed";
-              backend.driverExitCode = Number.isSafeInteger(error.exitCode) ? error.exitCode : undefined;
-              backend.driverMessage = error.message || "Driver setup could not finish. Keys and the mouse still work.";
-              connectionLog.add("", "Xbox controller driver setup did not finish" + (Number.isSafeInteger(error.exitCode) ? " (setup code " + error.exitCode + ")." : "."));
+            const error = await installGamepadDriver(installDriver);
+            if (error)
               return json(res, 500, {
                 error: "driver_install_failed",
                 message: backend.driverMessage,
               });
-            } finally {
-              installingDriver = false;
-              native({ type: "probe" });
-              broadcast();
-            }
           } else if (body.action === "rotate") {
             newJoinCode();
             connectionLog.add("", "New join code. Older codes no longer let new phones in.");
@@ -3222,6 +3204,45 @@ export function createCompanion({
     for (const frame of p.trackpadFeel.scroll.tick(clock())) native(frame);
   }, 16);
   trackpadTimer.unref();
+  // The owner's button, and the first start of the download on Windows (listen below). Returns what went wrong, if anything.
+  async function installGamepadDriver(install) {
+    installingDriver = true;
+    backend.driverInstall = "installing";
+    backend.driverMessage = undefined;
+    backend.driverExitCode = undefined;
+    connectionLog.add("", "Installing the bundled Xbox controller driver.");
+    broadcast();
+    try {
+      const result = await install();
+      backend.driverInstall = result.restartRequired ? "restart-required" : "finished";
+      backend.driverExitCode = Number.isSafeInteger(result.exitCode) ? result.exitCode : undefined;
+      connectionLog.add("", result.restartRequired ? "The Xbox controller driver is installed. Windows needs a restart to finish." : "The Xbox controller driver is installed.");
+      return null;
+    } catch (error) {
+      backend.driverInstall = "failed";
+      backend.driverExitCode = Number.isSafeInteger(error.exitCode) ? error.exitCode : undefined;
+      backend.driverMessage = error.message || "Driver setup could not finish. Keys and the mouse still work.";
+      connectionLog.add("", "Xbox controller driver setup did not finish" + (Number.isSafeInteger(error.exitCode) ? " (setup code " + error.exitCode + ")." : "."));
+      return error;
+    } finally {
+      installingDriver = false;
+      native({ type: "probe" });
+      broadcast();
+    }
+  }
+  async function firstSetup(setup, asked) {
+    // The helper knows within a moment whether this PC has a gamepad driver.
+    for (let i = 0; i < 200 && backend.phase === "starting" && !closing; i++) await new Promise(resolve => setTimeout(resolve, 50));
+    const error = platform === "win32" && backend.vigemBus === "missing" ? await installGamepadDriver(() => setup({ answered: asked })) : null;
+    asked();
+    // Somebody who said no is not asked a second question right away: phones still connect through controller.plus.
+    if (error?.exitCode === 1223 || closing) return;
+    for (const [target, at] of [[server, port], ...(secureServer ? [[secureServer, securePort]] : [])]) {
+      const door = net.createServer(socket => target.emit("connection", socket));
+      await new Promise((resolve, reject) => { door.once("error", reject); door.listen(at, host, resolve); });
+      doors.push(door);
+    }
+  }
   return {
     server,
     seats,
@@ -3235,17 +3256,21 @@ export function createCompanion({
     view,
     // Feeds one message as if the native helper sent it (tests and diagnostics).
     helperMessage: (frame) => processNative(frame),
-    async listen() {
+    /** `setup` (Windows, the very first start): installs the gamepad driver and answers the firewall in one go. */
+    async listen({ setup = null } = {}) {
       await deckServices.initialize();
+      // Windows asks about its firewall the moment a program listens for other devices, and that window covers the code.
+      // While the setup runs only this PC itself can connect; phones already get in through controller.plus.
+      const from = setup ? "127.0.0.1" : host;
       await new Promise((resolve, reject) => {
         server.once("error", reject);
-        server.listen(port, host, resolve);
+        server.listen(port, from, resolve);
       });
       port = server.address().port;
       if (secureServer) {
         await new Promise((resolve, reject) => {
           secureServer.once("error", reject);
-          secureServer.listen(securePort, host, resolve);
+          secureServer.listen(securePort, from, resolve);
         });
         securePort = secureServer.address().port;
       }
@@ -3254,7 +3279,12 @@ export function createCompanion({
       remoteCtl?.start();
       joinCodeCtl?.start();
       try { watchState({ players: diagnosticRows(), backend, remote: watchedRemote() }); } catch {}
+      // setupAsked: nothing stands in front of the studio any more. setupDone: the driver and the firewall are settled.
+      let asked; const setupAsked = new Promise(resolve => { asked = resolve; });
+      const setupDone = (setup ? firstSetup(setup, asked).catch(error => connectionLog.add("", "The first setup did not finish: " + error.message)) : Promise.resolve()).finally(asked);
       return {
+        setupAsked,
+        setupDone,
         port,
         tlsPort: securePort,
         ownerURL: `http://localhost:${port}/desktop#${new URLSearchParams({ room, token: ownerToken })}`,
@@ -3292,6 +3322,7 @@ export function createCompanion({
       }) : Promise.resolve();
       for (const ws of clients) ws.terminate();
       await new Promise((r) => wss.close(r));
+      for (const door of doors) door.close();
       await new Promise((r) => server.close(r));
       if (secureServer) await new Promise((r) => secureServer.close(r));
       await Promise.all([presets.flush(), profiles.flush(), decks.flush(), pairings?.flush?.(), actionPending, helperExit, codeDeleted]);

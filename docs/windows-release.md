@@ -12,7 +12,13 @@ Edge app mode uses a separate `studio-profile` under the user's Controller+ stat
 
 Closing the studio leaves Controller+ and phone input running. This keeps a player from losing controls when they close setup to start a game. The native tray menu provides Open, Install Xbox controller driver, Check controller, Copy a report and Quit. Quit closes the studio, releases inputs, unplugs targets and stops the helper, tray and servers. `controller-plus.exe --quit` uses the same cleanup path. There are no new runtime dependencies.
 
-Driver setup runs the bundled installer with `/quiet /norestart /log`, elevated once through Windows RunAs. The original Authenticode signature is verified before launching it. Exit codes 0, 1641 and 3010 are recognized; a required restart is reported. Setup failure leaves keys and the mouse working. The running helper re-probes the bus when setup returns; existing Gamepad choices resume without restarting Controller+ when Windows makes the driver available. The actual supported-client test determines whether a Windows restart is needed on that machine.
+`controller-plus.exe --setup` prepares a PC without showing a window. It needs administrator rights and no internet connection. It makes a folder that only Windows and administrators can reach and asks the input helper whether a gamepad driver answers. Only if there is none, it compares the bundled installer with its pinned SHA-256 and runs it with `/exenoui /qn /norestart`. With `--firewall` it also adds one incoming rule to the Windows firewall, named Controller+ and limited to this program. Exit code 0 means ready and 3010 means that Windows has to restart first. Any other code comes from the installer, whose log then stays at `%SystemRoot%\Temp\controller-plus-driver-setup.log`.
+
+The download asks for `--setup --firewall` once, on its very first start, with a single Windows approval. Until that is answered it listens on this PC only, so the firewall has no reason to ask a second question. Phones already connect through controller.plus. After a **No** nothing else is asked, and the studio and the tray still offer the driver. A store that prepares a program before its first start can run `--setup` itself. Steam does, and sets the firewall from its own script.
+
+A PC without a taskbar refuses the tray icon, for example while Explorer is starting or on a handheld in full screen mode. Controller+ then works without it, tries again every five seconds, and quits when the studio is closed.
+
+**Install Xbox controller driver** in the studio or tray runs the same bundled installer with `/quiet /norestart /log`, elevated once through Windows RunAs. The original Authenticode signature is verified before launching it. Exit codes 0, 1641 and 3010 are recognized; a required restart is reported. Setup failure leaves keys and the mouse working. The running helper re-probes the bus when setup returns; existing Gamepad choices resume without restarting Controller+ when Windows makes the driver available. The actual supported-client test determines whether a Windows restart is needed on that machine.
 
 Check controller obtains each ready Controller+ target's XInput user index from ViGEmBus, then calls Windows `XInputGetState` for that index. It does not treat a physical controller elsewhere in the system as proof. The owner API exposes `backend.controllerCheck`; `POST /api/action` with `{"action":"check-controller"}` refreshes it. Before a phone set to Controller sends a gamepad button, a ready driver alone does not yield a successful controller check.
 
@@ -25,7 +31,7 @@ ViGEmBus is archived upstream, so 1.22.0 is its final release and no fixes will 
 What stays fixed:
 
 - The installer is bundled byte for byte with its original Nefarius signature. The build and the runtime both refuse it unless its SHA-256 matches the pinned value, and the runtime verifies the Authenticode signature before launching it. It is never modified, repackaged or re-signed.
-- Setup runs only when the owner chooses **Install Xbox controller driver** in the studio or tray and approves the Windows administrator prompt. Controller+ never installs, updates or removes the driver by itself.
+- Setup installs the driver only on a PC that has none. A driver that is there, also an older one or one of another program, stays untouched. Controller+ never updates or removes it.
 - Setup needs no download, so an unavailable upstream release page does not affect existing or new installs.
 
 Checks before every Windows release (the release lead records the date and result in the release notes):
@@ -33,7 +39,7 @@ Checks before every Windows release (the release lead records the date and resul
 1. The bundled file still matches the pinned size and SHA-256, and `signtool verify /pa /all /v` (or `Get-AuthenticodeSignature`) reports a valid signature from the same signer as 1.22.0.
 2. Microsoft's recommended driver block rules (the vulnerable driver blocklist, also enforced when Memory integrity is on) do not list ViGEmBus or its signer.
 3. Published advisories (the National Vulnerability Database and the archived upstream repository) show no unfixed vulnerability in ViGEmBus 1.22.0.
-4. On a current Windows 11 x64 client and a Windows 11 Arm client, the owner action installs the bundled driver with Memory integrity on, and the same running app sends phone input that `XInputGetState` reads (the real machine workflow does this on its hosted Arm client).
+4. On a current Windows 11 x64 client and a Windows 11 Arm client, `--setup` and the owner action install the bundled driver with Memory integrity on, and the same running app sends phone input that `XInputGetState` reads (the real machine workflow does this on its hosted Arm client).
 
 Fallback while the driver is unavailable on a computer: the helper uses an installed vJoy DirectInput device if present; otherwise gamepad targets are shown as off with the reason, and keys, mouse, typing and decks keep working. Phone profiles are not changed.
 

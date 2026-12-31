@@ -21,8 +21,8 @@ The QR codes in these pictures open the [downloads page](https://controller.plus
 | Step | How it works |
 | --- | --- |
 | **Start playing** | Open Controller+ on Windows, scan its QR with your phone, and allow the phone in the desktop app when asked. |
-| **Use your phone as an Xbox 360 controller** | Choose **Install the Xbox controller driver** and approve the Windows administrator prompt. The signed ViGEmBus installer is bundled. Its upstream is archived. Read the [driver support plan](docs/windows-release.md#vigembus-maintenance-and-retirement). |
-| **Skip the driver** | Choose a game keys profile, then map the controls to the keys your game uses. Test a press in the desktop app before switching to your game. |
+| **Use your phone as an Xbox 360 controller** | The first time you open Controller+, Windows asks once whether it may make changes. Choose **Yes**. That installs the bundled gamepad driver and lets your phone through the Windows firewall, and nothing asks again. The driver is the signed ViGEmBus. Its upstream is archived. Read the [driver support plan](docs/windows-release.md#vigembus-maintenance-and-retirement). |
+| **Skip the driver** | Choose **No**, then a game keys profile, and map the controls to the keys your game uses. Test a press in the desktop app before switching to your game. |
 
 A phone browser can join without installing the mobile app. For desktop typing, a trackpad or a button deck, use the native phone app and approve the controls on the computer.
 

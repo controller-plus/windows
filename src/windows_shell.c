@@ -6,6 +6,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <shellapi.h>
+#include <objbase.h>
 #include <tlhelp32.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,6 +23,8 @@ static unsigned descendant_count;
 static UINT taskbar_created;
 static ULONGLONG launching_until;
 static int activate_pending;
+static int has_icon;
+static ULONGLONG icon_again;
 
 // Fixed UI strings supplied by our parent. These never enter argv or the command dispatcher.
 static wchar_t labels[10][512];
@@ -38,6 +41,15 @@ static void balloon(const wchar_t *text) {
     tray.uFlags = NIF_INFO; tray.dwInfoFlags = NIIF_INFO;
     lstrcpynW(tray.szInfoTitle, L"Controller+", 64);
     lstrcpynW(tray.szInfo, text, 256); Shell_NotifyIconW(NIM_MODIFY, &tray);
+}
+// A PC without a taskbar refuses the icon: Explorer is still starting, or a handheld runs Windows' full screen mode.
+// The studio works without it. Until the icon is there, closing the studio quits (procedure below): nobody could quit otherwise.
+static void add_icon(void) {
+    static int told = 0;
+    tray.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
+    has_icon = Shell_NotifyIconW(NIM_ADD, &tray) || Shell_NotifyIconW(NIM_MODIFY, &tray);
+    icon_again = GetTickCount64() + 5000;
+    if (has_icon && !told) { told = 1; balloon(label(8, L"Phone input keeps running when you close the studio. Right-click this icon to open it or quit.")); }
 }
 static void append(wchar_t *out, const wchar_t *value) {
     // CommandLineToArgvW quoting, including trailing backslashes. No shell.
@@ -72,6 +84,13 @@ static BOOL CALLBACK find_window(HWND window, LPARAM unused) {
     if (!is_studio(window)) return TRUE;
     studio = window; set_icon();
     return FALSE;
+}
+// Counts every window of the studio's browser, whatever its title says at the moment.
+static int browser_windows;
+static BOOL CALLBACK count_window(HWND window, LPARAM unused) {
+    DWORD pid = 0; (void)unused; GetWindowThreadProcessId(window, &pid);
+    if (pid && known(pid) >= 0 && IsWindowVisible(window)) browser_windows++;
+    return TRUE;
 }
 static void locate(void) {
     if (studio && is_studio(studio)) { set_icon(); return; }
@@ -171,19 +190,41 @@ static void menu(void) {
     else if (chosen == 5) { emit("quit"); DestroyWindow(tray_window); }
 }
 static LRESULT CALLBACK procedure(HWND window, UINT message, WPARAM w, LPARAM l) {
-    if (message == taskbar_created) { tray.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP; Shell_NotifyIconW(NIM_ADD, &tray); }
+    if (message == taskbar_created) add_icon();
     if (message == WM_APP + 1) {
         if (l == WM_LBUTTONDBLCLK) open_studio();
         if (l == WM_RBUTTONUP || l == WM_CONTEXTMENU) menu();
     } else if (message == WM_TIMER) {
-        static int seen = 0;
-        locate(); if (studio && !seen) { launching_until = 0; emit("window-ready"); seen = 1; }
+        static int seen = 0, opened = 0, gone = 0;
+        locate(); if (studio && !seen) { launching_until = 0; emit("window-ready"); seen = opened = 1; }
         if (studio && activate_pending) { activate_pending = 0; ShowWindow(studio, SW_RESTORE); SetForegroundWindow(studio); emit("activated"); }
         if (!studio) seen = 0;
+        if (!has_icon && GetTickCount64() >= icon_again) add_icon();
+        browser_windows = 0;
+        if (!has_icon && opened && !studio) EnumWindows(count_window, 0); else browser_windows = 1;
+        gone = browser_windows ? 0 : gone + 1;
+        if (gone == 6) { emit("quit"); DestroyWindow(window); } // closed for three seconds
     } else if (message == WM_DESTROY) { locate(); if (studio) PostMessageW(studio, WM_CLOSE, 0, 0); Shell_NotifyIconW(NIM_DELETE, &tray); PostQuitMessage(0); }
     return DefWindowProcW(window, message, w, l);
 }
+// Starts a program with administrator rights and says how it ended. Windows shows its one question for that.
+// It belongs to a window of ours in the middle of the screen: without one, Windows may only blink in the taskbar.
+static int elevate(const wchar_t *program, const wchar_t *parameters) {
+    WNDCLASSW cls = {.lpfnWndProc = DefWindowProcW, .hInstance = GetModuleHandleW(NULL), .lpszClassName = L"ControllerPlusSetup"};
+    RegisterClassW(&cls); CoInitializeEx(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+    HWND owner = CreateWindowExW(WS_EX_TOOLWINDOW, cls.lpszClassName, L"Controller+", WS_POPUP | WS_VISIBLE,
+        GetSystemMetrics(SM_CXSCREEN) / 2, GetSystemMetrics(SM_CYSCREEN) / 2, 1, 1, NULL, NULL, cls.hInstance, NULL);
+    SetForegroundWindow(owner);
+    SHELLEXECUTEINFOW run = {.cbSize = sizeof(run), .fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI,
+        .hwnd = owner, .lpVerb = L"runas", .lpFile = program, .lpParameters = parameters, .nShow = SW_HIDE};
+    if (!ShellExecuteExW(&run)) return (int)GetLastError(); // ERROR_CANCELLED (1223) after a No
+    DestroyWindow(owner); emit("answered");
+    DWORD code = 1; if (!run.hProcess) return 1;
+    if (WaitForSingleObject(run.hProcess, 300000) == WAIT_OBJECT_0) GetExitCodeProcess(run.hProcess, &code);
+    return (int)code;
+}
 int wmain(int argc, wchar_t **argv) {
+    if (argc == 4 && !wcscmp(argv[1], L"--elevate")) return elevate(argv[2], argv[3]);
     if (argc == 2 && !wcscmp(argv[1], L"--ui-languages")) {
         // Ordered BCP 47 language names only. This path creates no window or tray.
         WCHAR names[4096] = {0};
@@ -211,10 +252,8 @@ int wmain(int argc, wchar_t **argv) {
         DWORD size = GetEnvironmentVariableW(key, labels[i], 512);
         if (!size || size >= 512) labels[i][0] = 0;
     }
-    update_tip();
-    if (!Shell_NotifyIconW(NIM_ADD, &tray)) return 4;
-    SetTimer(tray_window, 1, 500, NULL); emit("tray-ready"); open_studio();
-    balloon(label(8, L"Phone input keeps running when you close the studio. Right-click this icon to open it or quit."));
+    update_tip(); add_icon();
+    SetTimer(tray_window, 1, 500, NULL); emit(has_icon ? "tray-ready" : "no-taskbar"); open_studio();
     HANDLE input = GetStdHandle(STD_INPUT_HANDLE); char line[8192]; size_t used = 0;
     for (;;) {
         MSG message;

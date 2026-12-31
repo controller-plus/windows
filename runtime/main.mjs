@@ -20,6 +20,7 @@ import { createJoinCode } from "./join-code.mjs";
 import { nodePeerConnection } from "./sdk/adapters/node-peer.mjs";
 import { findOjd, createOjdGamepads } from "./ojd.mjs";
 import { XBOX_DRIVER_ASSET, XBOX_DRIVER_FILE, XBOX_DRIVER_LICENSE } from "./windows-driver.mjs";
+import { setUpWindows, askForWindowsSetup } from "./windows-setup.mjs";
 import { singleWindowsInstance, startWindowsShell } from "./windows-shell.mjs";
 import { openLanguagePreference, preferredSystemLanguage, nativeMessages } from "./ui-language.mjs";
 import { openPhoneSettings } from "./phone-settings.mjs";
@@ -29,7 +30,7 @@ async function main() {
     runtimeRoot = isSea ? null : path.dirname(fileURLToPath(import.meta.url));
   const manifest = isSea ? JSON.parse(sea.getAsset("manifest", "utf8")) : null;
   let shell, instance, activateWhenReady = false, closing = false;
-  const windowed = process.platform === "win32" && !process.argv.includes("--headless") && !process.argv.includes("--self-test");
+  const windowed = process.platform === "win32" && !process.argv.includes("--headless") && !process.argv.includes("--self-test") && !process.argv.includes("--setup");
   if (windowed && !process.argv.includes("--json")) {
     // Explorer GUI launches may have no valid inherited console handles.
     process.stdout.on("error", () => {}); process.stderr.on("error", () => {});
@@ -71,6 +72,11 @@ async function main() {
     if (!real.startsWith(runtimeRoot + path.sep))
       throw new Error("Invalid path");
     return fs.readFile(real);
+  }
+  // Steam runs this before the first start, the download once on its first start. It shows nothing (windows-setup.mjs).
+  if (process.argv.includes("--setup")) {
+    process.exitCode = process.platform === "win32" && isSea ? await setUpWindows({ asset, helperSHA256: manifest.files["native/helper.exe"], firewall: process.argv.includes("--firewall") }) : 1;
+    return;
   }
   let helper;
   // A macOS app bundle names its own signed helper: the virtual-gamepad entitlement only applies
@@ -183,6 +189,8 @@ async function main() {
   const namedRelay = process.env.CONTROLLER_PLUS_RELAY || null;
   const relayChoice = remoteEnabled && !namedRelay ? openRelayChoice(stateDirectory()) : null;
   const port = Number(process.env.CONTROLLER_PLUS_PORT || 4320);
+  // Nothing of Controller+ is saved on this PC yet: its very first start.
+  const firstStart = windowed && isSea && !(await fs.stat(path.join(stateDirectory(), "local-identity.json")).catch(() => null));
   const tls = await localIdentity();
   const updates = createUpdater({
     build: manifest && { version: manifest.version, target: manifest.target, channel: manifest.channel },
@@ -286,7 +294,8 @@ async function main() {
       : null,
     joinCode: joinCodesEnabled ? (handlers) => createJoinCode({ origin: joinCodeOrigin, ...handlers }) : null,
   });
-  const ready = await service.listen();
+  // On the very first start Windows asks once, for the gamepad driver and the firewall together. Steam has done both by then.
+  const ready = await service.listen(firstStart ? { setup: options => askForWindowsSetup({ shell: shellExecutable, ...options }) } : {});
   await updates.start();
   // Test harness rendezvous: only a locally configured numeric loopback fixture can enable it.
   if (process.env.CONTROLLER_PLUS_UPDATE_TEST === "1" && updateSource(brand.publicBaseURL).test)
@@ -316,6 +325,9 @@ async function main() {
       return current.controllerCheck === previous ? { ...current, controllerCheck: { confirmed: false, error: "helper_did_not_answer" } } : current;
     }
     uiWords = await nativeMessages(asset, languagePreference.effective);
+    // The studio opens behind nothing: first the one question, then the window.
+    await Promise.race([ready.setupAsked, new Promise(resolve => setTimeout(resolve, 20000).unref())]);
+    if (closing) return;
     shell = await startWindowsShell({ labels:trayText(), executable: shellExecutable, url: ready.ownerURL, directory: stateDirectory(), icon, report,
       onExit: () => { void shutdown(); }, onCommand: async command => {
         if (command === "quit") return shutdown();
@@ -340,7 +352,7 @@ async function main() {
           usage.feature("support", "report-copy");
           shell.send("copy");
         }
-        if (process.argv.includes("--json") && ["tray-ready", "opened", "window-ready", "activated", "copied", "browser-fallback"].includes(command))
+        if (process.argv.includes("--json") && ["tray-ready", "no-taskbar", "opened", "window-ready", "activated", "copied", "browser-fallback"].includes(command))
           console.log(JSON.stringify({ type: "shell", event: command }));
       } });
     if (activateWhenReady) shell.activate();
@@ -378,7 +390,7 @@ async function main() {
 }
 main().catch((error) => {
   console.error("Controller+ could not start:", error.message);
-  if (process.platform === "win32" && !process.argv.includes("--headless") && !process.argv.includes("--self-test")) {
+  if (process.platform === "win32" && !process.argv.includes("--headless") && !process.argv.includes("--self-test") && !process.argv.includes("--setup")) {
     const script = "$w = New-Object -ComObject WScript.Shell; $w.Popup($env:CONTROLLER_PLUS_START_ERROR, 0, 'Controller+', 16) | Out-Null";
     spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")], {
       windowsHide: true, stdio: "ignore", env: { ...process.env, CONTROLLER_PLUS_START_ERROR: "Controller+ could not start. " + error.message + " Close any other copy, then try again." },
