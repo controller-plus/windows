@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.22.6 (2026-12-31)
+
+- **The page answers a click at once.** Going from Controller to Trackpad, Keyboard or Button deck and back could take a second or two on a busy computer. Every picture is now drawn once and kept, so the page follows your click.
+
 ## 1.22.5 (2026-12-31)
 
 - **Keys like real hardware.** On a phone that plays in the browser, DRIFT, BOOST, STEADY and START are now black keys in steel rings, and FIRE is a red one. The flight stick in the app's picture has the same FIRE key.
