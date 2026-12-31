@@ -76,6 +76,7 @@ const mime = {
   ".svg": "image/svg+xml",
   ".ttf": "font/ttf",
   ".wav": "audio/wav",
+  ".wasm": "application/wasm",
 };
 const SYSTEM_KEYS = new Set([
   "Space",
@@ -2252,9 +2253,10 @@ export function createCompanion({
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
     // controller.plus: the phone page's ENTER CODE looks a typed code up there.
+    // wasm-unsafe-eval: the phone page's practice games are WebAssembly. It allows no JavaScript eval.
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://controller.plus ws: wss:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+      "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://controller.plus ws: wss:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
     );
     try {
       const url = new URL(req.url, "http://localhost"),
