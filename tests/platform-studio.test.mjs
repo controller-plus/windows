@@ -54,7 +54,7 @@ test('Windows and Linux studio pages show their own controller, keys, deck and s
   const seen=await page.$$eval('.inspector-note',ns=>ns.map(n=>n.textContent).find(t=>/Games see/.test(t)));
   assert.match(seen,os==='Windows'?/Games see an Xbox 360 controller on this PC\./:/Games see a generic gamepad on Linux\./);
   // Idle key output is not a missing permission: key profiles stay available while gamepads are active.
-  assert.equal(await page.$eval('.cartridge-load[data-profile=arrows]',e=>e.disabled),false,'idle system output must not block key profiles');
+  assert.equal(await page.$eval('.input-key[data-input=keys]',e=>e.disabled),false,'idle system output must not block playing with keys');
   // The key editor names the Win or Super key.
   await reach(page,'[data-control="b0"]');await reach(page,'.kind-tile[data-kind=key]');await page.waitForSelector('.key-hint');
   assert.match(await page.$eval('.key-hint',e=>e.textContent),new RegExp('Ctrl, Alt, Shift or '+(os==='Windows'?'Win':'Super')+' with the key'));
@@ -71,7 +71,8 @@ test('Windows and Linux studio pages show their own controller, keys, deck and s
    // Live typing needs X11: the Keyboard says so; without /dev/uinput the setup guide shows.
    c.app.helperMessage({type:'capabilities',textInput:false});
    await page.waitForFunction(()=>document.querySelector('.mode-tile[data-mode="keyboard"]')?.disabled);
-   assert.match(await page.$eval('.mode-tile[data-mode="keyboard"]',e=>e.innerText),/Needs X11/);
+   assert.equal(await page.$eval('.mode-slot:has([data-mode=keyboard]) .mode-fix',e=>e.getAttribute('aria-label')),'Use Controller, Keyboard');
+   assert.match(await page.$eval('.mode-tile[data-mode="keyboard"]',e=>e.textContent),/Needs X11/);
    c.app.helperMessage({type:'capabilities',textInput:true,gamepadAvailable:false,systemAvailable:false});
    await c.api({action:'studio-select',playerId:p.id,mode:'gamepad',id:'gamepad'});
    await page.waitForSelector('.linux-input-setup');await reach(page,'.linux-input-setup summary');

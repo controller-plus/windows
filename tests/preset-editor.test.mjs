@@ -28,5 +28,7 @@ test('the current studio explains direct-app restrictions and names the phone re
  const web=await c.phone({secure:false,platform:'web',version:'1.12.0',name:'Browser phone'});
  await page.waitForSelector('[data-phone="'+web.id+'"]');await clickWhenReady(page,'[data-phone="'+web.id+'"]');
  await page.waitForFunction(()=>document.querySelector('.mode-tile[data-mode="deck"]')?.disabled===true);
- assert.match(await page.$eval('.mode-bar',e=>e.innerText),/Needs the app/);
+ // The line stays short: the button beside each name shows the code, its question mark says why (Needs the app).
+ assert.deepEqual(await page.$$eval('.mode-slot:has(.mode-tile:disabled) .mode-fix',fixes=>fixes.map(f=>f.getAttribute('aria-label'))),['Show QR, Trackpad','Show QR, Keyboard','Show QR, Button deck']);
+ assert.equal(await page.$$eval('.mode-slot:has(.mode-tile:disabled) .mode-help .help',e=>e.length),3);
 });

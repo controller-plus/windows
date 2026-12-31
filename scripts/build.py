@@ -115,7 +115,7 @@ for package in (ROOT/'node_modules').glob('*'):
   for name in ['LICENSE','LICENSE.md','LICENSE.txt','license','license.md']:
    file=candidate/name
    if file.is_file():notices.append(candidate.name+'\n'+file.read_text(encoding='utf-8',errors='replace'));break
-for folder in [ROOT/'runtime/games',ROOT/'runtime/sdk/vendor',ROOT/'runtime/sdk/assets',ROOT/'third-party']:
+for folder in [ROOT/'runtime/games',ROOT/'runtime/sdk/vendor',ROOT/'runtime/sdk/assets',ROOT/'runtime/web/fonts',ROOT/'third-party']:
  if folder.exists():
   for file in folder.rglob('*'):
    if file.is_file() and file.suffix.lower() in ['.txt','.md'] and ('license' in file.name.lower() or 'ofl' in file.name.lower() or file.name=='README.txt' and folder==ROOT/'third-party'):notices.append(str(file.relative_to(ROOT))+'\n'+file.read_text(encoding='utf-8',errors='replace'))
